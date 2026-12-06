@@ -1,0 +1,62 @@
+% Figure 6: DFD Level 2 — Process 5.0 Surplus Rescue (Zero-Overlap Clean Layout)
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  >=Stealth,
+  ext/.style={draw=fwNavy, fill=fwBlueTint, thick, align=center,
+              minimum width=2.65cm, minimum height=1.05cm, text width=2.45cm},
+  extapi/.style={draw=fwCrimson, fill=fwRoseTint, thick, align=center,
+                 minimum width=2.7cm, minimum height=1.0cm, text width=2.5cm},
+  proc/.style={draw=fwDark, fill=fwMint, rounded corners=8pt, thick, align=center,
+               minimum width=3.2cm, minimum height=1.25cm, text width=3.0cm},
+  store/.style={draw=fwAmber!85!black, fill=fwAmberTint, thick, align=left,
+                minimum width=3.25cm, minimum height=0.75cm, text width=3.05cm,
+                path picture={
+                  \draw[fwAmber!85!black, thick] (path picture bounding box.north east) -- (path picture bounding box.north west)
+                    -- (path picture bounding box.south west) -- (path picture bounding box.south east);
+                }, draw=none},
+  flw/.style={->, thick, draw=fwCharcoal},
+  lbl/.style={font=\sffamily\tiny, fill=white, inner sep=1.2pt, align=center}
+]
+
+% External Entities
+\node[ext]    (staff) at (-6.8, -0.3) {\textbf{College Mess /}\\\textbf{Canteen Staff}};
+\node[extapi] (osm)   at (8.5, 3.0)   {\textbf{OpenStreetMap}\\\textbf{Overpass API}};
+
+% Sub-Processes 5.1 -- 5.5
+\node[proc] (p51) at (-2.3, 3.0)  {\textbf{5.1 Threshold \&}\\\textbf{Intake Validation}\\{\tiny Portion/kg + 90d P95}};
+\node[proc] (p52) at (2.4, 3.0)   {\textbf{5.2 Food-Safety}\\\textbf{Window Gate}\\{\tiny Category/Storage Check}};
+\node[proc] (p53) at (3.4, 0.0)   {\textbf{5.3 Geo-Ranked}\\\textbf{Place Discovery}\\{\tiny 1 km Cell, Cache, Rank}};
+\node[proc] (p54) at (-1.0, -2.5) {\textbf{5.4 Atomic Portion}\\\textbf{Allocation}\\{\tiny \ttfamily SELECT FOR UPDATE}};
+\node[proc] (p55) at (3.6, -2.9)  {\textbf{5.5 Weighed Handover,}\\\textbf{Impact \& Expiry}\\{\tiny kg/Meals/CO$_2$e, Divert}};
+
+% Data Stores (placed out of all arrow paths!)
+\node[store] (d2) at (-2.3, 0.95)  {\textbf{D2} Dishes \& 90d Service Logs};
+\node[store] (d5) at (8.5, -0.55)  {\textbf{D5} Surplus, Donations \& Cache};
+\node[store] (d6) at (8.5, -3.1)   {\textbf{D6} Audit Logs \& SSE Events};
+
+% Flows
+\draw[flw] (staff.north) |- node[lbl, pos=0.72, above] {Surplus Items, Qty, Storage, Cooked Time} (p51.west);
+\draw[flw] (d2.north) -- node[lbl, right] {Portion kg, 90d P95} (p51.south);
+\draw[flw] (p51.east) -- node[lbl, above] {Validated Incident\\($\ge$ Threshold)} (p52.west);
+\draw[flw] ([xshift=-18pt]p51.south) -- ++(0,-1.05) -| node[lbl, pos=0.28, above] {Rejected (Below P95)} ([xshift=14pt]staff.north);
+
+\draw[flw] ([xshift=-8pt]p52.south) -- node[lbl, left] {Route ({\ttfamily people}/{\ttfamily divert})\\\& {\ttfamily safe\_until}} ([xshift=-24pt]p53.north);
+\draw[flw] (p52.east) -- ++(1.1,0) -- node[lbl, above, pos=0.45] {Enqueue {\ttfamily surplus\_expiry}} ++(2.2,0) -- ++(0,-2.65) -- ([yshift=10pt]d5.north west);
+
+\draw[flw] ([yshift=8pt]p53.north east) to[out=35, in=195] node[lbl, pos=0.45, above] {1 km Rounded Query} ([yshift=4pt]osm.west);
+\draw[flw] ([yshift=-8pt]osm.west) to[out=205, in=15] node[lbl, pos=0.52, below] {Candidate OSM Places} ([yshift=2pt]p53.east);
+\draw[flw] ([yshift=-6pt]p53.east) -- node[lbl, below] {Read/Write Cache} ([yshift=4pt]d5.west);
+\draw[flw] (p53.west) -- node[lbl, above] {Ranked Places, Map \& WhatsApp Text} ([yshift=6pt]staff.east);
+
+\draw[flw] ([xshift=10pt]staff.south) |- node[lbl, pos=0.68, above] {Agreed Place \& Portions} (p54.west);
+\draw[flw] (p54.north east) -- ++(0.7,0.4) -| node[lbl, pos=0.35, above] {Row Lock + Donation} ([xshift=-15pt]d5.south);
+\draw[flw] (p54.north west) to[out=155, in=-25] node[lbl, pos=0.48, above] {409 Conflict / Confirmed} ([yshift=-10pt]staff.east);
+
+\draw[flw] ([xshift=-12pt]staff.south) -- ++(0,-3.2) -| node[lbl, pos=0.36, below] {Weighed Handover kg / Fell-Through / Close} (p55.south);
+\draw[flw] (p54.south east) -- node[lbl, below] {Arranged State} (p55.west);
+\draw[flw] (p55.north east) -- node[lbl, above, sloped] {Impact / Divert} ([xshift=12pt]d5.south);
+\draw[flw] (p55.east) -- node[lbl, above] {Audit + SSE} (d6.west);
+
+\end{tikzpicture}%
+}

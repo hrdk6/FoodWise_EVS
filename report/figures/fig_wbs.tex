@@ -1,0 +1,65 @@
+% Figure 2: Hierarchical Work Breakdown Structure (WBS)
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  root/.style={draw=fwDark, fill=fwDark, text=white, rounded corners=5pt, thick,
+               align=center, minimum width=6.2cm, minimum height=0.95cm, font=\sffamily\small\bfseries},
+  l1/.style={draw=fwDark, fill=fwMint, rounded corners=4pt, thick, align=center,
+             minimum width=2.6cm, minimum height=1.05cm, text width=2.45cm, font=\sffamily\scriptsize\bfseries},
+  l2/.style={draw=fwNavy!70, fill=white, rounded corners=3pt, align=left,
+             minimum width=2.6cm, minimum height=0.82cm, text width=2.42cm, font=\sffamily\tiny},
+  line/.style={draw=fwDark!80, thick}
+]
+
+\node[root] (r) at (8.25, 0) {0.0 FoodWise Software System \& SE CCA (198 Person-Hours)};
+
+% Level 1 Packages
+\node[l1] (w1) at (1.35, -1.9) {1.0 Initiation \&\\Scope (24 h)};
+\node[l1] (w2) at (4.11, -1.9) {2.0 Core Platform\\\& RLS (40 h)};
+\node[l1] (w3) at (6.87, -1.9) {3.0 ML Forecast\\Engine (42 h)};
+\node[l1] (w4) at (9.63, -1.9) {4.0 Ops, QR \&\\Rescue (44 h)};
+\node[l1] (w5) at (12.39, -1.9) {5.0 QA, Docker\\\& Models (28 h)};
+\node[l1] (w6) at (15.15, -1.9) {6.0 Ethics, Report\\\& Demo (20 h)};
+
+% Root to Level 1
+\draw[line] (r.south) -- ++(0,-0.45) coordinate (mid);
+\draw[line] (w1.north |- mid) -- (w6.north |- mid);
+\foreach \n in {w1,w2,w3,w4,w5,w6} {
+  \draw[line] (\n.north |- mid) -- (\n.north);
+}
+
+% Level 2 Work Items under each package
+\node[l2] (w11) at (1.35, -3.45) {\textbf{1.1} Problem Statement \& Stakeholders (8 h)};
+\node[l2] (w12) at (1.35, -4.55) {\textbf{1.2} SRS: FR, NFR \& Non-Goals (10 h)};
+\node[l2] (w13) at (1.35, -5.65) {\textbf{1.3} Process Model \& Sprint Charter (6 h)};
+
+\node[l2] (w21) at (4.11, -3.45) {\textbf{2.1} Postgres 17 Schema \& FORCE RLS (14 h)};
+\node[l2] (w22) at (4.11, -4.55) {\textbf{2.2} Auth: Argon2id, JWT, Audit Log (12 h)};
+\node[l2] (w23) at (4.11, -5.65) {\textbf{2.3} React 19 Shell, OpenAPI \& PR \#1 (14 h)};
+
+\node[l2] (w31) at (6.87, -3.45) {\textbf{3.1} CSV/Excel Import \& Data Quality (10 h)};
+\node[l2] (w32) at (6.87, -4.55) {\textbf{3.2} Features, Censoring \& Model Zoo (18 h)};
+\node[l2] (w33) at (6.87, -5.65) {\textbf{3.3} Conformal, Newsvendor \& Reasons (14 h)};
+
+\node[l2] (w41) at (9.63, -3.45) {\textbf{4.1} Offline Kitchen PWA \& Live Stock (14 h)};
+\node[l2] (w42) at (9.63, -4.55) {\textbf{4.2} Student QR, Hinglish NLP \& k-Anon (12 h)};
+\node[l2] (w43) at (9.63, -5.65) {\textbf{4.3} Safety Gate, OSM, Atomic Claim (18 h)};
+
+\node[l2] (w51) at (12.39, -3.45) {\textbf{5.1} 129 Pytest Suites, TSC \& Docker (14 h)};
+\node[l2] (w52) at (12.39, -4.55) {\textbf{5.2} DFD L0--L2, Data Dict, UML, Arch (14 h)};
+
+\node[l2] (w61) at (15.15, -3.45) {\textbf{6.1} Ethics Register, OWASP \& Report (12 h)};
+\node[l2] (w62) at (15.15, -4.55) {\textbf{6.2} Beamer Slides \& Oral Rehearsal (8 h)};
+
+% Vertical connectors
+\foreach \p/\c in {w1/w11, w11/w12, w12/w13,
+                   w2/w21, w21/w22, w22/w23,
+                   w3/w31, w31/w32, w32/w33,
+                   w4/w41, w41/w42, w42/w43,
+                   w5/w51, w51/w52,
+                   w6/w61, w61/w62} {
+  \draw[line, draw=fwNavy!60] (\p.south) -- (\c.north);
+}
+
+\end{tikzpicture}%
+}

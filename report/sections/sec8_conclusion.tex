@@ -1,0 +1,68 @@
+% ==============================================================================
+% SECTION 8: CONCLUSION, LIMITATIONS AND REFERENCES
+% ==============================================================================
+\section{Conclusion, Limitations and References}
+
+\subsection{Summary of Outcomes}
+This Continuous Comprehensive Assessment applied structured Software Engineering principles across the complete lifecycle of \textbf{FoodWise}---a multi-tenant demand forecasting, student feedback, and surplus food rescue platform built for college canteens and hostel messes in alignment with \textbf{UN SDG~9} and \textbf{SDG~12.3}. By selecting and rigorously executing an \textbf{Agile / Scrum} process across five sprints (October 5 -- December 6, 2026), the team iteratively refined FoodWise from its initial 1,055-line design specification (\texttt{a102890}) into a verified, production-architected full-stack system featuring:
+\begin{itemize}[leftmargin=1.4em, itemsep=2pt]
+  \item A unified Python 3.12 FastAPI + React 19 PWA + PostgreSQL 17 architecture enforcing \texttt{FORCE ROW LEVEL SECURITY} across 23 tenant tables and eliminating train/serve ML skew.
+  \item A leak-free walk-forward ML model zoo with right-censored demand imputation, grouped 11-quantile conformal calibration, newsvendor cost optimization, and plain-language counterfactual reasons.
+  \item A concurrency-safe (\texttt{SELECT ... FOR UPDATE}), food-safety-gated surplus rescue engine integrated with privacy-rounded OpenStreetMap Overpass discovery, live SSE synchronization, and automated expiry diversion.
+  \item Complete formal Software Engineering artifacts: balanced DFD Levels 0, 1, and 2; structured Data Dictionary; normal and error/edge-case UML Sequence and State Transition models; 7 editable \texttt{.drawio} diagrams; live GitHub Issues/Milestones; 129 passing automated backend tests; and a 10-area ethical risk audit.
+\end{itemize}
+
+\subsection{Known Limitations and Future Work}
+In keeping with professional engineering transparency (documented in \texttt{README.md}), the following verified gaps define FoodWise's immediate post-CCA roadmap:
+\begin{enumerate}[leftmargin=1.4em, itemsep=2pt]
+  \item \textbf{End-to-End Mobile \& Container Verification:} While all 129 backend \texttt{pytest} cases and TypeScript builds pass, automated Playwright end-to-end tests across phone widths and full CI container build verification of \texttt{docker-compose.yml} remain queued in the backlog.
+  \item \textbf{Cloud Storage \& Enterprise Auth:} Multi-node horizontal scaling requires swapping the local \texttt{/data/storage} volume adapter for S3/GCS and adding self-service organisation sign-up plus institutional OIDC Single Sign-On.
+  \item \textbf{Regional Map Coverage \& Compliance Sign-Off:} OpenStreetMap coverage of shelters and community kitchens varies across Indian cities (mitigated by manual place entry and historical ranking); real-world pilot deployment requires formal review of food-safety windows and donation disclaimers by the college food-safety officer and legal counsel.
+\end{enumerate}
+
+\subsection{References}
+\renewcommand{\refname}{\vspace{-1.8em}}
+\begin{thebibliography}{14}
+\footnotesize
+\bibitem{sommerville}
+I.~Sommerville, \textit{Software Engineering}, 10th ed. Boston, MA, USA: Pearson Education, 2016.
+
+\bibitem{pressman}
+R.~S.~Pressman and B.~R.~Maxim, \textit{Software Engineering: A Practitioner's Approach}, 9th ed. New York, NY, USA: McGraw-Hill Education, 2020.
+
+\bibitem{acm_ethics}
+ACM/IEEE-CS Joint Task Force on Software Engineering Ethics and Professional Practices, ``Software Engineering Code of Ethics and Professional Practice (Version 5.2),'' 1999. [Online]. Available: \url{https://www.acm.org/code-of-ethics}
+
+\bibitem{owasp}
+OWASP Foundation, ``OWASP Top Ten Web Application Security Risks (2021) \& Authentication Cheat Sheet,'' 2021--2025. [Online]. Available: \url{https://owasp.org/www-project-top-ten/}
+
+\bibitem{unsdg}
+United Nations Department of Economic and Social Affairs, ``Sustainable Development Goals --- Goal 9 (Industry, Innovation and Infrastructure) \& Target 12.3 (Food Loss and Waste),'' 2015. [Online]. Available: \url{https://sdgs.un.org/goals}
+
+\bibitem{fssai}
+Food Safety and Standards Authority of India (FSSAI), ``Food Safety and Standards (Recovery and Distribution of Surplus Food) Regulations,'' Government of India, 2019. [Online]. Available: \url{https://www.fssai.gov.in/}
+
+\bibitem{newsvendor}
+K.~J.~Arrow, T.~Harris, and J.~Marschak, ``Optimal Inventory Policy,'' \textit{Econometrica}, vol.~19, no.~3, pp.~250--272, 1951.
+
+\bibitem{conformal}
+V.~Vovk, A.~Gammerman, and G.~Shafer, \textit{Algorithmic Learning in a Random World}, 2nd ed. Cham, Switzerland: Springer, 2022.
+
+\bibitem{fastapi}
+S.~Ram\'irez, ``FastAPI Framework Documentation,'' 2025. [Online]. Available: \url{https://fastapi.tiangolo.com/}
+
+\bibitem{postgres}
+PostgreSQL Global Development Group, ``PostgreSQL 17 Documentation --- Row Security Policies, \texttt{earthdistance}, and \texttt{SKIP LOCKED},'' 2025. [Online]. Available: \url{https://www.postgresql.org/docs/17/}
+
+\bibitem{sklearn}
+F.~Pedregosa \textit{et al.}, ``Scikit-learn: Machine Learning in Python,'' \textit{Journal of Machine Learning Research}, vol.~12, pp.~2825--2830, 2011.
+
+\bibitem{lightgbm}
+G.~Ke \textit{et al.}, ``LightGBM: A Highly Efficient Gradient Boosting Decision Tree,'' in \textit{Advances in Neural Information Processing Systems (NeurIPS)}, vol.~30, 2017.
+
+\bibitem{osm}
+OpenStreetMap Contributors, ``OpenStreetMap Overpass API \& Open Database License (ODbL 1.0),'' 2025. [Online]. Available: \url{https://www.openstreetmap.org/copyright}
+
+\bibitem{wikimedia}
+Wikimedia Foundation, ``Wikimedia Commons API \& Creative Commons Licensing Guidelines,'' 2025. [Online]. Available: \url{https://commons.wikimedia.org/}
+\end{thebibliography}

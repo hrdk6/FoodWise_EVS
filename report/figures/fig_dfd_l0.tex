@@ -1,0 +1,66 @@
+% Figure 4: DFD Level 0 (Context Diagram)
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  >=Stealth,
+  ext/.style={draw=fwNavy, fill=fwBlueTint, thick, align=center,
+              minimum width=3.1cm, minimum height=1.25cm, text width=2.9cm},
+  extapi/.style={draw=fwCrimson, fill=fwRoseTint, thick, align=center,
+                 minimum width=3.1cm, minimum height=1.25cm, text width=2.9cm},
+  ctx/.style={circle, draw=fwDark, fill=fwMint, very thick, align=center,
+              minimum size=4.1cm, text width=3.4cm, font=\sffamily\small\bfseries},
+  flw/.style={->, thick, draw=fwCharcoal},
+  lbl/.style={font=\sffamily\tiny, fill=white, inner sep=1.5pt, align=center}
+]
+
+% Central Process 0.0
+\node[ctx] (sys) at (0, 0) {
+  \textbf{0.0}\\[3pt]
+  FoodWise\\System\\[3pt]
+  {\scriptsize\normalfont Demand Forecasting,\\Student Feedback \&\\Surplus Food Rescue}
+};
+
+% Left External Entities (Human Actors)
+\node[ext] (staff) at (-6.4, 2.7)  {\textbf{College Mess /}\\\textbf{Canteen Staff}\\{\tiny (Managers \& Cooks)}};
+\node[ext] (stu)   at (-6.4, 0.0)  {\textbf{Students /}\\\textbf{Campus Diners}\\{\tiny (Anonymous QR Users)}};
+\node[ext] (admin) at (-6.4, -2.7) {\textbf{Platform Admin}\\\textbf{Engineer}\\{\tiny (FoodWise Operations)}};
+
+% Right External Entities (External APIs)
+\node[extapi] (osm) at (6.4, 2.7)  {\textbf{OpenStreetMap}\\\textbf{Overpass API}\\{\tiny (Nearby Places / Shelters)}};
+\node[extapi] (wx)  at (6.4, 0.0)  {\textbf{Open-Meteo}\\\textbf{Weather API}\\{\tiny (Campus Forecast Data)}};
+\node[extapi] (wm)  at (6.4, -2.7) {\textbf{Wikimedia Commons}\\\textbf{API}\\{\tiny (Licensed Dish Photos)}};
+
+% Staff <-> System
+\draw[flw] ([yshift=8pt]staff.east) to[out=8, in=145]
+  node[lbl, pos=0.45, above] {Login, Menu, Kitchen Logs,\\Approvals, Surplus Reports} ([yshift=22pt]sys.north west);
+\draw[flw] ([yshift=4pt]sys.north west) to[out=160, in=-8]
+  node[lbl, pos=0.52, below] {Prep Plans, Reasons, Ranked\\Places, Impact Exports} ([yshift=-8pt]staff.east);
+
+% Students <-> System
+\draw[flw] ([yshift=7pt]stu.east) -- node[lbl, above] {QR Ratings, Comments,\\RSVPs, Weekly Votes} ([yshift=7pt]sys.west);
+\draw[flw] ([yshift=-7pt]sys.west) -- node[lbl, below] {Daily Menu Photos \&\\QR Confirmation} ([yshift=-7pt]stu.east);
+
+% Admin <-> System
+\draw[flw] ([yshift=8pt]admin.east) to[out=8, in=200]
+  node[lbl, pos=0.48, above] {Admin Auth, Retrain /\\Rollback Triggers} ([yshift=-4pt]sys.south west);
+\draw[flw] ([yshift=-22pt]sys.south west) to[out=215, in=-8]
+  node[lbl, pos=0.50, below] {Aggregate Model, API,\\Queue \& DB Health} ([yshift=-8pt]admin.east);
+
+% System <-> OpenStreetMap
+\draw[flw] ([yshift=22pt]sys.north east) to[out=35, in=172]
+  node[lbl, pos=0.52, above] {1 km-Rounded Geo Query\\(route, radius)} ([yshift=8pt]osm.west);
+\draw[flw] ([yshift=-8pt]osm.west) to[out=188, in=20]
+  node[lbl, pos=0.48, below] {Candidate Shelters, NGOs,\\Langars \& Hours} ([yshift=4pt]sys.north east);
+
+% System <-> Open-Meteo
+\draw[flw] ([yshift=7pt]sys.east) -- node[lbl, above] {Campus Lat/Lon\\Weather Request} ([yshift=7pt]wx.west);
+\draw[flw] ([yshift=-7pt]wx.west) -- node[lbl, below] {Daily Temp ($^\circ$C), Rain Prob\\\& Condition} ([yshift=-7pt]sys.east);
+
+% System <-> Wikimedia Commons
+\draw[flw] ([yshift=-4pt]sys.south east) to[out=-20, in=172]
+  node[lbl, pos=0.50, above] {Dish Name Media Search} ([yshift=8pt]wm.west);
+\draw[flw] ([yshift=-8pt]wm.west) to[out=188, in=-35]
+  node[lbl, pos=0.50, below] {CC-Licensed Photo,\\Author \& Licence Meta} ([yshift=-22pt]sys.south east);
+
+\end{tikzpicture}%
+}

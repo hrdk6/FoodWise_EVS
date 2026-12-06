@@ -1,0 +1,66 @@
+% Figure 11: Proposed Deployment Environment Topology (Polished Spacing)
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  >=Stealth,
+  host/.style={draw=fwDark, fill=fwSlateBg, rounded corners=8pt, very thick},
+  ctr/.style={draw=fwNavy, fill=white, rounded corners=4pt, thick, align=center,
+              minimum width=3.15cm, minimum height=1.25cm, text width=2.95cm},
+  vol/.style={cylinder, shape border rotate=90, draw=fwAmber!85!black, fill=fwAmberTint, thick,
+              aspect=0.25, align=center, minimum width=2.3cm, minimum height=0.85cm, font=\sffamily\tiny\bfseries},
+  cloud/.style={draw=fwSage, fill=fwMint, rounded corners=6pt, dashed, thick, align=left,
+                text width=4.8cm, inner sep=6pt},
+  arr/.style={->, thick, draw=fwCharcoal},
+  elbl/.style={font=\sffamily\tiny, fill=white, inner sep=1.2pt}
+]
+
+% Left: User Devices
+\node[ctr, fill=fwBlueTint, minimum width=2.6cm, text width=2.4cm] (usr) at (-0.6, -1.3)
+  {\textbf{User Devices}\\{\tiny Mess Laptop,\\Kitchen Phone PWA,\\Student Mobile QR}};
+
+% Center: Single-Host Docker Compose Node (generous internal padding)
+\draw[host] (2.05, 0.65) rectangle (12.05, -4.75);
+\node[anchor=north west, font=\sffamily\scriptsize\bfseries, text=fwDark] at (2.25, 0.48)
+  {Institutional VM / Docker Compose Stack (\texttt{docker-compose.yml})};
+
+\node[ctr, fill=fwPurpleTint, draw=fwPurple] (web) at (4.05, -1.3)
+  {\textbf{Container: \ttfamily web}\\{\tiny Nginx Alpine (:8080$\rightarrow$80)\\Static Vite SPA + Proxy}};
+
+\node[ctr, fill=fwMint, draw=fwDark] (api) at (9.15, -0.95)
+  {\textbf{Container: \ttfamily api}\\{\tiny Uvicorn + FastAPI (:8000)\\Health: \ttfamily /health/ready}};
+
+\node[ctr, fill=fwMint, draw=fwDark] (wrk) at (9.15, -2.75)
+  {\textbf{Container: \ttfamily worker}\\{\tiny \ttfamily foodwise worker\\ML Training + Scheduler}};
+
+\node[ctr, fill=fwAmberTint, draw=fwAmber!85!black, minimum width=2.65cm, text width=2.45cm] (db) at (4.05, -3.45)
+  {\textbf{Container: \ttfamily db}\\{\tiny PostgreSQL 17 Alpine\\Host :5433 $\rightarrow$ :5432}};
+
+% Volumes
+\node[vol] (vpg) at (7.35, -4.15) {Docker Vol\\{\ttfamily pgdata}};
+\node[vol] (vst) at (10.55, -4.15) {Docker Vol\\{\ttfamily /data/storage}};
+
+% Clean Arrows inside Docker stack
+\draw[arr] (usr.east) -- node[elbl, above] {HTTPS :8080} (web.west);
+\draw[arr] (web.east) -- node[elbl, above] {\ttfamily /api, /health} (api.west);
+\draw[arr] (api.south west) -- (db.north east);
+\draw[arr] (wrk.west) -- (db.east);
+\draw[arr] (db.east) |- (vpg.west);
+\draw[arr] (api.east) -- ++(0.55,0) |- (vst.east);
+\draw[arr] (wrk.south east) -- (vst.north);
+
+% Right: Cloud Production Upgrade Path
+\node[cloud, anchor=north west] (cld) at (12.65, 0.58) {
+  {\scriptsize\bfseries\color{fwDark} Cloud Multi-College Scale Path}\\[4pt]
+  {\tiny
+  $\bullet$ \textbf{Edge:} Managed HTTPS Load Balancer + CDN for static SPA assets.\\[2pt]
+  $\bullet$ \textbf{Compute:} Horizontally scaled stateless FastAPI pods (2--4 replicas) + dedicated CPU worker pool for ML retraining.\\[2pt]
+  $\bullet$ \textbf{Database:} Managed PostgreSQL 17 (RDS/Cloud SQL) with PgBouncer connection pooling \& automated PITR backups.\\[2pt]
+  $\bullet$ \textbf{Storage:} Swap local \texttt{/data/storage} volume to S3/GCS adapter for shared \texttt{.joblib} artifacts \& dish photos.\\[2pt]
+  $\bullet$ \textbf{Observability:} Prometheus scraping \texttt{/metrics} + Grafana alerts + Sentry error tracking.
+  }
+};
+
+\draw[->, dashed, very thick, draw=fwSage] (12.05, -2.0) -- (12.65, -2.0);
+
+\end{tikzpicture}%
+}

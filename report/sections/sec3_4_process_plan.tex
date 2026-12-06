@@ -1,0 +1,198 @@
+% ==============================================================================
+% SECTION 3: SELECTED SOFTWARE PROCESS MODEL
+% ==============================================================================
+\section{Selected Software Process Model}
+
+\subsection{Process Model Selection: Agile / Scrum (Iterative \& Incremental)}
+For FoodWise, the team selected the \textbf{Agile / Scrum (Iterative and Incremental)} software process model organized into one initiation sprint (\textbf{Sprint 0}) followed by four time-boxed delivery sprints (\textbf{Sprints 1--4}) across our 9-week semester timeline (October 5 -- December 6, 2026).
+
+\subsection{Comparative Evaluation of Process Models}
+Table~\ref{tab:process_compare} evaluates candidate process models against six criteria central to FoodWise's technical and academic constraints.
+
+\begin{table}[H]
+\centering
+\caption{Comparative Justification of Candidate Software Process Models}
+\label{tab:process_compare}
+\renewcommand{\arraystretch}{1.2}
+\scriptsize
+\begin{tabularx}{\textwidth}{L{2.3cm} L{2.1cm} L{2.1cm} L{2.1cm} L{2.1cm} Y}
+\toprule
+\rowcolor{fwDark}
+\textcolor{white}{\textbf{Criterion}} & \textcolor{white}{\textbf{Waterfall}} & \textcolor{white}{\textbf{Prototyping}} & \textcolor{white}{\textbf{Spiral}} & \textcolor{white}{\textbf{V-Model}} & \textcolor{white}{\textbf{Agile / Scrum (Selected)}} \\
+\midrule
+\textbf{Requirement Volatility} & Poor; freezes SRS upfront & Good for UI; weak for backend rigor & High, but heavy doc overhead & Poor; rigid test-to-spec lock & \textbf{Excellent:} absorbs real pivots (e.g., Partner Portal $\rightarrow$ OSM) \\
+\rowcolor{fwSlateBg}
+\textbf{ML Experimentation} & Unsuitable; ML needs backtest loops & Partial; lacks repeatable pipelines & Good risk focus, slow cycles & Unsuitable for model tuning & \textbf{Excellent:} sprint reviews validate backtest WAPE \& latency \\
+\textbf{Risk Mitigation} & Late integration discovery & Technical debt if prototype shipped & Strong, suited for large defense & Strong verification, late UX & \textbf{Strong:} early RLS, safety gate \& leakage tests every sprint \\
+\rowcolor{fwSlateBg}
+\textbf{Small Student Team Fit} & Low visibility until end & Informal; weak schedule control & Excessive overhead for 4 students & Heavy upfront specs & \textbf{Optimal:} lightweight standups, GitHub issues \& PR reviews \\
+\textbf{Working Increments} & Only at final stage & Throwaway demos & Late full increments & End-loaded integration & \textbf{Every 2 weeks:} verifiable digital-twin increments \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Why Agile / Scrum Fits FoodWise}
+Four concrete engineering realities made Agile/Scrum demonstrably superior for FoodWise:
+\begin{enumerate}[leftmargin=1.4em, itemsep=2pt]
+  \item \textbf{Empirical ML \& Domain Discovery:} Selecting the right forecasting algorithms required empirical walk-forward backtesting on our simulated campus twin (\textit{Sahyadri Institute of Technology}). Agile sprints let us benchmark a broad initial model zoo, discover training-budget overruns, trim overlapping models (\texttt{f64ef28}), and re-introduce Ridge regression based on leaderboard evidence (\texttt{66784e6}, \texttt{d1491f7}).
+  \item \textbf{User-Centered Simplification:} Reviewing early workflows revealed that college messes share kitchen tablets across rotating cooks and cannot wait for local NGOs to register portal accounts. Agile retrospectives drove decisive simplifications---moving to one shared organisation login plus a separate engineer admin console, and replacing an NGO registration portal with zero-onboarding OpenStreetMap nearby discovery.
+  \item \textbf{Continuous Security \& Integrity Verification:} High-risk invariants (PostgreSQL \texttt{FORCE RLS}, atomic \texttt{FOR UPDATE} claims, ML temporal leakage guards) were built and locked down with automated \texttt{pytest} suites in Sprints 1--3 rather than deferred to end-of-semester testing.
+  \item \textbf{Transparent Academic Tracking:} Breaking the 9-week semester into 5 milestones mapped cleanly to GitHub Issues, feature branches (\texttt{feature/foodwise-hrdk}, \texttt{trim-model-zoo}), and pull-request reviews (\texttt{PR \#1}).
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \input{figures/fig_process_model}
+  \caption{Agile / Scrum Iterative Sprint Cycle and FoodWise 5-Sprint Delivery Roadmap (Oct 5 -- Dec 6, 2026).}
+  \label{fig:process_model}
+\end{figure}
+
+\subsection{Evidence of Iterative Application: Design-to-Build Evolution}
+A hallmark of genuine Agile execution---preserved directly in Git commit \texttt{a102890} (original 1,055-line design document) versus the current \texttt{README.md}---is documented architectural adaptation driven by sprint evidence (Table~\ref{tab:design_pivots}).
+
+\begin{table}[H]
+\centering
+\caption{Documented Iterative Design Pivots Between Sprint 0 Design (\texttt{a102890}) and Current Build}
+\label{tab:design_pivots}
+\renewcommand{\arraystretch}{1.18}
+\scriptsize
+\begin{tabularx}{\textwidth}{L{3.5cm} L{3.6cm} Y}
+\toprule
+\rowcolor{fwNavy}
+\textcolor{white}{\textbf{Original Design (Sprint 0)}} & \textcolor{white}{\textbf{Built System (Sprints 1--4)}} & \textcolor{white}{\textbf{Empirical Engineering Rationale}} \\
+\midrule
+Node.js API + separate Python ML service & Unified Python 3.12 FastAPI backend; ML in-process & Shares one \texttt{ml/features.py} builder between training and serving; eliminates train/serve skew and network contract overhead. \\
+\rowcolor{fwSlateBg}
+MongoDB document store & PostgreSQL 17 single database & Relational domain model; database-enforced \texttt{FORCE RLS}; ACID \texttt{FOR UPDATE} locks; native \texttt{earthdistance} geo indexing. \\
+Redis + BullMQ job broker & PostgreSQL \texttt{SKIP LOCKED} job queue & Eliminates an extra stateful service while preserving retries, delayed expiry jobs, deduplication, and dead-letter tracking. \\
+\rowcolor{fwSlateBg}
+NGO partner registration portal & OpenStreetMap Overpass nearby discovery & Removes cold-start onboarding friction so surplus food reaches local shelters immediately; past handovers boost future rank. \\
+Six staff roles + partner portal & One shared organisation login + separate Admin Console & Matches real mess workflows (shared tablets, frequent staff rotation) while keeping platform engineering isolated. \\
+\rowcolor{fwSlateBg}
+SHAP + MAPIE + P10/P50/P90 & Counterfactual reasons + hand-written 11-quantile conformal & Model-agnostic plain reasons (\textit{``Rain $-6\%$''}); exact newsvendor interpolation at any critical ratio without extra dependencies. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ==============================================================================
+% SECTION 4: PROJECT PLAN AND SCHEDULING
+% ==============================================================================
+\section{Project Plan and Scheduling}
+
+\subsection{Work Breakdown Structure (WBS)}
+The FoodWise scope was decomposed into six top-level work packages comprising 16 leaf tasks totaling \textbf{198 planned person-hours} across the 9-week semester (Figure~\ref{fig:wbs}).
+
+\begin{figure}[H]
+  \centering
+  \input{figures/fig_wbs}
+  \caption{Hierarchical Work Breakdown Structure (WBS) for the FoodWise Project (198 Total Person-Hours).}
+  \label{fig:wbs}
+\end{figure}
+
+\subsection{Task Allocation, Dependencies and Responsibility Matrix}
+Table~\ref{tab:wbs_table} details every WBS task, duration, effort estimate, assigned owner role, dependency chain, Kanban status, and linked GitHub issue/commit evidence.
+
+\begin{table}[H]
+\centering
+\caption{Detailed Task Allocation, Effort Estimates, Dependencies, and Status Matrix}
+\label{tab:wbs_table}
+\renewcommand{\arraystretch}{1.15}
+\tiny
+\begin{tabularx}{\textwidth}{C{0.6cm} L{3.6cm} C{0.75cm} L{1.9cm} C{0.55cm} C{1.2cm} C{0.9cm} L{1.25cm} Y}
+\toprule
+\rowcolor{fwDark}
+\textcolor{white}{\textbf{WBS}} & \textcolor{white}{\textbf{Task Title}} & \textcolor{white}{\textbf{Sprint}} & \textcolor{white}{\textbf{Owner Role}} & \textcolor{white}{\textbf{Hrs}} & \textcolor{white}{\textbf{Dates}} & \textcolor{white}{\textbf{Deps}} & \textcolor{white}{\textbf{Status}} & \textcolor{white}{\textbf{Issue / Evidence}} \\
+\midrule
+1.1 & Problem Statement \& Stakeholders & S0 & Hardik (Lead) & 8 & Oct 5--8 & -- & Done & \#2 (\texttt{a102890}) \\
+\rowcolor{fwSlateBg}
+1.2 & SRS: FR, NFR \& Non-Goals & S0 & Deepak (FE/Des) & 10 & Oct 7--12 & 1.1 & Done & \#2 (\texttt{a102890}) \\
+1.3 & Process Model \& Sprint Charter & S0 & Hardik (Lead) & 6 & Oct 9--12 & 1.2 & Done & \#3 (Report Ch.3) \\
+\rowcolor{fwSlateBg}
+2.1 & Postgres 17 Schema \& FORCE RLS & S1 & Hardik (Lead) & 14 & Oct 12--17 & 1.2 & Done & \#4 (\texttt{ae095b7}) \\
+2.2 & Auth: Argon2id, JWT, Audit Trigger & S1 & Hardik (Lead) & 12 & Oct 14--20 & 2.1 & Done & \#5 (\texttt{ae095b7}) \\
+\rowcolor{fwSlateBg}
+2.3 & React 19 Shell, OpenAPI \& PR \#1 & S1 & Deepak (FE/Des) & 14 & Oct 13--24 & 2.1 & Done & \#6 (\texttt{ee69f8f}, PR \#1) \\
+3.1 & CSV/Excel Importer \& Data Quality & S2 & Hardik (Lead) & 10 & Oct 25--30 & 2.1 & Done & \#7 (\texttt{9c50a44}) \\
+\rowcolor{fwSlateBg}
+3.2 & Features, Censoring \& Model Zoo & S2 & Hardik (Lead) & 18 & Oct 27--Nov 4 & 3.1 & Done & \#8 (\texttt{f64ef28}, \texttt{d1491f7}) \\
+3.3 & Conformal, Newsvendor \& Reasons & S2 & Hardik (Lead) & 14 & Nov 1--8 & 3.2 & Done & \#9 (\texttt{ml/conformal.py}) \\
+\rowcolor{fwSlateBg}
+4.1 & Offline Kitchen PWA \& Live Stock & S3 & Deepak (FE/Des) & 14 & Nov 9--16 & 2.3 & Done & \#10 (\texttt{lib/offline.ts}) \\
+4.2 & Student QR, Hinglish NLP \& $k$-Anon & S3 & Aman K (FS/QA) & 12 & Nov 10--17 & 2.2 & Done & \#11 (\texttt{textanalysis.py}) \\
+\rowcolor{fwSlateBg}
+4.3 & Safety Gate, OSM \& Atomic Claim & S3 & Hardik (Lead) & 18 & Nov 12--22 & 2.1 & Done & \#12 (\texttt{incidents.py}) \\
+5.1 & 129 Pytest Suites, TSC \& Docker & S4 & Aman K (FS/QA) & 14 & Nov 23--29 & 3.3, 4.3 & Done & \#14 (\texttt{d78d942}) \\
+\rowcolor{fwSlateBg}
+5.2 & DFD L0--L2, UML \& Architecture & S4 & Deepak (FE/Des) & 14 & Nov 26--Dec 3 & 4.3 & Done & \#13 (\texttt{diagrams/*.drawio}) \\
+6.1 & Ethical Register \& LaTeX Report & S4 & Prathweesh + All & 12 & Dec 1--5 & 5.1, 5.2 & In Review & \#15 (Report PDF) \\
+\rowcolor{fwSlateBg}
+6.2 & Slides (PPTX/PDF) \& Oral Rehearsal & S4 & Prathweesh + All & 8 & Dec 3--6 & 6.1 & In Prog. & \#15 (Slides PPTX) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Project Schedule and Gantt Chart (9-Week Semester Timeline)}
+The semester started two months prior to submission; accordingly, Figure~\ref{fig:gantt} schedules all 16 WBS work items across nine calendar weeks (\textbf{Week 1: Oct 5, 2026} through \textbf{Week 9: Dec 6, 2026}), aligned with the actual Git commit timestamps and GitHub Sprint Milestones (\textbf{M1--M5}).
+
+\begin{figure}[H]
+  \centering
+  \input{figures/fig_gantt}
+  \caption{9-Week Semester Gantt Chart for FoodWise (Oct 5 -- Dec 6, 2026) Showing Sprints, Task Durations, Owners, and Milestones M1--M5.}
+  \label{fig:gantt}
+\end{figure}
+
+\subsection{Milestones and Deliverables Schedule}
+Table~\ref{tab:milestones} summarizes the five formal project milestones tracked as GitHub Milestones on \href{\GitHubRepoHref/milestones}{\nolinkurl{hrdk6/FoodWise_hrdk/milestones}}.
+
+\begin{table}[H]
+\centering
+\caption{Project Milestones and Verification Exit Criteria}
+\label{tab:milestones}
+\renewcommand{\arraystretch}{1.2}
+\scriptsize
+\begin{tabularx}{\textwidth}{C{0.9cm} L{3.6cm} C{1.6cm} C{1.3cm} Y}
+\toprule
+\rowcolor{fwNavy}
+\textcolor{white}{\textbf{ID}} & \textcolor{white}{\textbf{Milestone Title}} & \textcolor{white}{\textbf{Target Date}} & \textcolor{white}{\textbf{Status}} & \textcolor{white}{\textbf{Exit Criteria / Concrete Deliverable}} \\
+\midrule
+\textbf{M1} & Scope, SRS \& Process Model & Oct 12, 2026 & Achieved & Problem statement, 6 stakeholders, FR/NFR SRS, Agile charter (\texttt{a102890}). \\
+\rowcolor{fwSlateBg}
+\textbf{M2} & Core Platform, RLS \& Prototype & Oct 25, 2026 & Achieved & Alembic migrations 0001--0003, \texttt{FORCE RLS}, Auth, React build \& PR \#1 (\texttt{685cf54}). \\
+\textbf{M3} & Validated ML Forecast Pipeline & Nov 08, 2026 & Achieved & Leak-free walk-forward zoo (\texttt{f64ef28}, \texttt{d1491f7}), 11-quantile conformal, newsvendor plan. \\
+\rowcolor{fwSlateBg}
+\textbf{M4} & Surplus Rescue, QR \& PWA & Nov 22, 2026 & Achieved & Safety-gated rescue, OSM caching, \texttt{FOR UPDATE} claims, SSE, offline PWA \& QR loop. \\
+\textbf{M5} & QA, Ethics, CCA Report \& Demo & Dec 06, 2026 & Finalizing & 129 passing tests, 7 \texttt{.drawio} models, LaTeX PDF report, Beamer slides \& oral demo. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Risk Identification and Management Register}
+Table~\ref{tab:risks} documents nine technical, ML, operational, legal, and schedule risks managed throughout the project.
+
+\begin{table}[H]
+\centering
+\caption{FoodWise Project Risk Register and Mitigation Plan}
+\label{tab:risks}
+\renewcommand{\arraystretch}{1.15}
+\tiny
+\begin{tabularx}{\textwidth}{C{0.75cm} L{2.75cm} C{1.35cm} C{0.7cm} C{0.7cm} L{4.45cm} Y}
+\toprule
+\rowcolor{fwDark}
+\textcolor{white}{\textbf{ID}} & \textcolor{white}{\textbf{Risk Description}} & \textcolor{white}{\textbf{Category}} & \textcolor{white}{\textbf{Prob}} & \textcolor{white}{\textbf{Imp}} & \textcolor{white}{\textbf{Proactive Mitigation}} & \textcolor{white}{\textbf{Contingency Plan}} \\
+\midrule
+\textbf{R-01} & Train/serve feature skew between offline training and online API & ML / Arch & Med & High & Unified Python backend sharing one \texttt{ml/features.py}; automated leakage pytest & Pin \texttt{feature\_hash} in \texttt{model\_versions}; block mismatched serve \\
+\rowcolor{fwSlateBg}
+\textbf{R-02} & Cold-start data sparsity on newly onboarded colleges & Domain / ML & High & Med & Four readiness tiers (Tier 0--3); labelled rule-based plan from day one & Offer dry-run CSV/Excel historical log import tool \\
+\textbf{R-03} & Censored demand bias when dishes sell out early & ML Quality & Med & High & Track \texttt{sold\_out}, impute censored demand, $0.5\times$ weight, exclude from WAPE & Hold conservative high-quantile safety ratio ($CR \ge 0.83$) \\
+\rowcolor{fwSlateBg}
+\textbf{R-04} & OpenStreetMap Overpass timeout or rate limit during rescue & External API & High & Med & Daily cache warming (\texttt{place\_cache}, 3d TTL), multi-mirror failover, stale serving & Allow manual entry of known local shelters; remembered in history \\
+\textbf{R-05} & Concurrent donation over-allocation by two staff devices & Concurrency & Med & High & Acquire PostgreSQL \texttt{SELECT ... FOR UPDATE} row lock on incident & Return HTTP \texttt{409 Conflict} (\texttt{over\_allocated}) \& sync via SSE \\
+\rowcolor{fwSlateBg}
+\textbf{R-06} & Cross-tenant data leak between colleges & Security & Low & Crit & \texttt{FORCE ROW LEVEL SECURITY} on all 23 tenant tables (fail-closed) & Run cross-tenant 404 integration test suite on every change \\
+\textbf{R-07} & Unsafe food donation due to unreviewed holding windows & Safety/Legal & Low & Crit & Conservative defaults, $\ge 45\text{ min}$ minimum, automatic expiry job to \texttt{divert} & Require food-safety officer sign-off (\texttt{safety.reviewed}) before pilot \\
+\rowcolor{fwSlateBg}
+\textbf{R-08} & Offline kitchen sync duplicates on unstable hostel Wi-Fi & Operational & Med & Med & IndexedDB offline queue with idempotent natural-key upserts & Display pending queue counter \& manual retry control in PWA \\
+\textbf{R-09} & Schedule slippage across 9-week academic semester & Schedule & High & Med & Time-boxed sprints, strict MoSCoW scope (deferred SSO/S3/POS) & Protect core CCA models, tests, and demo; keep stretch items in backlog \\
+\bottomrule
+\end{tabularx}
+\end{table}

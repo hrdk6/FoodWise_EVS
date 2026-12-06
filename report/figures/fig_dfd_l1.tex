@@ -1,0 +1,84 @@
+% Figure 5: DFD Level 1 (System Decomposition — Zero-Overlap Clean Routing)
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  >=Stealth,
+  ext/.style={draw=fwNavy, fill=fwBlueTint, thick, align=center,
+              minimum width=2.5cm, minimum height=1.0cm, text width=2.3cm},
+  extapi/.style={draw=fwCrimson, fill=fwRoseTint, thick, align=center,
+                 minimum width=2.55cm, minimum height=0.95cm, text width=2.35cm},
+  proc/.style={draw=fwDark, fill=fwMint, rounded corners=8pt, thick, align=center,
+               minimum width=3.2cm, minimum height=1.25cm, text width=3.0cm},
+  store/.style={draw=fwAmber!85!black, fill=fwAmberTint, thick, align=left,
+                minimum width=3.55cm, minimum height=0.72cm, text width=3.35cm,
+                path picture={
+                  \draw[fwAmber!85!black, thick] (path picture bounding box.north east) -- (path picture bounding box.north west)
+                    -- (path picture bounding box.south west) -- (path picture bounding box.south east);
+                }, draw=none},
+  flw/.style={->, thick, draw=fwCharcoal},
+  lbl/.style={font=\sffamily\tiny, fill=white, inner sep=1.2pt, align=center}
+]
+
+% Left External Entities
+\node[ext] (staff) at (-7.4, 2.7)  {\textbf{College Mess /}\\\textbf{Canteen Staff}};
+\node[ext] (stu)   at (-7.4, -1.6) {\textbf{Students /}\\\textbf{Diners}};
+\node[ext] (admin) at (-7.4, -5.2) {\textbf{Platform Admin}\\\textbf{Engineer}};
+
+% Column 1 Processes (Input & Access)
+\node[proc] (p1) at (-2.4, 5.1)  {\textbf{1.0 Auth \&}\\\textbf{Tenant Access}\\{\tiny JWT, Argon2id, RLS}};
+\node[proc] (p2) at (-2.4, 2.7)  {\textbf{2.0 Menu, Kitchen}\\\textbf{Log \& Import}\\{\tiny Offline PWA, CSV, Media}};
+\node[proc] (p3) at (-2.4, -1.6) {\textbf{3.0 Student QR}\\\textbf{Feedback \& RSVP}\\{\tiny Hinglish NLP, $k$-Anon}};
+
+% Column 2 Processes (Core Intelligence, Rescue & Monitoring)
+\node[proc] (p4) at (2.8, 1.0)   {\textbf{4.0 Demand Forecast}\\\textbf{\& Prep Optimization}\\{\tiny Model Zoo, Conformal, NV}};
+\node[proc] (p5) at (2.8, -2.1)  {\textbf{5.0 Surplus Rescue}\\\textbf{\& Safety Gate}\\{\tiny P95, Safety, OSM, Atomic}};
+\node[proc] (p6) at (2.8, -5.2)  {\textbf{6.0 Impact Analytics}\\\textbf{\& Ops Monitoring}\\{\tiny Bootstrap, Alerts, Audit}};
+
+% Data Stores (Column 3 — generous width prevents awkward hyphenation)
+\node[store] (d1) at (8.0, 5.1)  {\raggedright\textbf{D1} Tenants, Users \& Tokens};
+\node[store] (d2) at (8.0, 3.1)  {\raggedright\textbf{D2} Menu, Calendar \& Logs};
+\node[store] (d3) at (8.0, 1.0)  {\raggedright\textbf{D3} Feedback, RSVPs \& Votes};
+\node[store] (d4) at (8.0, -1.0) {\raggedright\textbf{D4} Forecasts \&\\Model Registry};
+\node[store] (d5) at (8.0, -3.1) {\raggedright\textbf{D5} Surplus, Donations \& Cache};
+\node[store] (d6) at (8.0, -5.2) {\raggedright\textbf{D6} Audit Logs \& Telemetry};
+
+% External APIs (Column 4 — aligned with clean channels between stores!)
+\node[extapi] (wm)  at (12.6, 4.1)  {\textbf{Wikimedia}\\\textbf{Commons API}};
+\node[extapi] (wx)  at (12.6, 0.0)  {\textbf{Open-Meteo}\\\textbf{Weather API}};
+\node[extapi] (osm) at (12.6, -4.15) {\textbf{OpenStreetMap}\\\textbf{Overpass API}};
+
+% Staff <-> Processes (routed cleanly through dedicated open corridors!)
+\draw[flw] (staff.north) |- node[lbl, pos=0.68, above] {Credentials} (p1.west);
+\draw[flw] ([yshift=5pt]staff.east) -- node[lbl, above] {Menu, Logs, CSV} ([yshift=5pt]p2.west);
+\draw[flw] ([yshift=4pt]p4.west) -- (-4.85, 1.14) node[lbl, pos=0.52, above] {Prep Plans \& Reasons} |- ([yshift=-6pt]staff.east);
+\draw[flw] ([xshift=14pt]staff.south) |- (0.45, 0.22) node[lbl, pos=0.72, above] {Surplus Report \& Donations} |- ([yshift=6pt]p5.west);
+\draw[flw] ([yshift=12pt]p6.west) -- (-5.55, -4.78) -- node[lbl, pos=0.22] {Impact PDF/CSV} (-5.55, 1.85) -| ([xshift=-6pt]staff.south);
+
+% Student <-> 3.0
+\draw[flw] ([yshift=5pt]stu.east) -- node[lbl, above] {Ratings, RSVPs, Votes} ([yshift=5pt]p3.west);
+\draw[flw] ([yshift=-5pt]p3.west) -- node[lbl, below] {Menu Photos, Confirm} ([yshift=-5pt]stu.east);
+
+% Admin <-> 6.0
+\draw[flw] ([yshift=5pt]admin.east) -- node[lbl, above] {Admin Auth, Retrain/Rollback} ([yshift=5pt]p6.west);
+\draw[flw] ([yshift=-5pt]p6.west) -- node[lbl, below] {Aggregate Health Metrics} ([yshift=-5pt]admin.east);
+
+% Processes <-> Data Stores
+\draw[flw] (p1.east) -- node[lbl, above] {Sessions / RLS Context} (d1.west);
+\draw[flw] (p2.east) -- node[lbl, above] {Dishes, Service Logs} (d2.west);
+\draw[flw] ([xshift=-16pt]p3.north east) |- (5.35, -0.45) node[lbl, pos=0.76, above] {Cleaned Feedback} |- ([yshift=-6pt]d3.west);
+
+\draw[flw] (d2.south west) -- node[lbl, above, sloped] {History} (p4.north east);
+\draw[flw] ([yshift=6pt]d3.west) -- node[lbl, above] {RSVP / Scores} (p4.east);
+\draw[flw] (p4.south east) -- node[lbl, above, sloped] {Quantiles, Plan} (d4.west);
+\draw[flw] ([yshift=5pt]p5.east) -- node[lbl, above, sloped] {Incidents, Locks} ([yshift=5pt]d5.west);
+\draw[flw] ([yshift=-5pt]d5.west) -- ([yshift=-5pt]p5.east);
+\draw[flw] (p5.south) -- node[lbl, right] {Handover Impact} (p6.north);
+\draw[flw] (p6.east) -- node[lbl, above] {Metrics \& Audit} (d6.west);
+
+% External APIs routed cleanly along unobstructed inter-store corridors!
+\draw[flw] (p2.north east) -- ++(0.4,1.0) -- node[lbl, above, pos=0.52] {Dish Photo Search / CC Image} (wm.west);
+\draw[flw] (p4.south east) -- ++(0.7,-0.45) -- node[lbl, above, pos=0.42] {Lat/Lon Weather / Forecast} ++(5.5,0) -- (wx.west);
+\draw[flw] (p5.south east) -- ++(0.6,-1.45) -- node[lbl, below, pos=0.42] {1 km Geo Query / Nearby Places} ++(5.6,0) -- (osm.west);
+
+\end{tikzpicture}%
+}

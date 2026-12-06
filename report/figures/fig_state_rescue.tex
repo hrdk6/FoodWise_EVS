@@ -1,0 +1,56 @@
+% Figure 9: UML State Transition Diagram — Surplus Incident (Polished Non-Crossing Labels)
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  >=Stealth,
+  st/.style={draw=fwNavy, fill=fwBlueTint, rounded corners=9pt, thick, align=center,
+             minimum width=3.15cm, minimum height=1.25cm, text width=2.95cm},
+  term/.style={draw=fwCrimson, fill=fwRoseTint, rounded corners=9pt, very thick, double, align=center,
+               minimum width=3.0cm, minimum height=1.18cm, text width=2.8cm},
+  tr/.style={->, thick, draw=fwCharcoal},
+  lbl/.style={font=\sffamily\tiny, fill=white, inner sep=1.5pt, align=center}
+]
+
+\node[circle, fill=fwCharcoal, minimum size=0.38cm] (start) at (-1.8, 0) {};
+
+% Active States
+\node[st] (det)  at (1.2, 0)   {\textbf{\ttfamily detected}\\[2pt]{\tiny Created on report;\\awaiting threshold check}};
+\node[st] (open) at (6.6, 0)   {\textbf{\ttfamily open}\\[2pt]{\tiny {\ttfamily route: people | divert}\\Seeking nearby places}};
+\node[st] (arr)  at (12.2, 0)  {\textbf{\ttfamily arranged}\\[2pt]{\tiny $\ge 1$ place agreed\\(row-locked portions)}};
+
+% Terminal States
+\node[term] (rej) at (1.2, -3.75)  {\textbf{\ttfamily rejected}\\[2pt]{\tiny Below P95/min threshold;\\logged for ML learning}};
+\node[term] (can) at (6.6, -3.75)  {\textbf{\ttfamily cancelled}\\[2pt]{\tiny Staff cancelled; agreed\\donations $\rightarrow$ fell\_through}};
+\node[term] (cls) at (12.2, -3.75) {\textbf{\ttfamily closed}\\[2pt]{\tiny Weighed handover / disposal;\\final impact computed}};
+
+% Transitions
+\draw[tr] (start) -- node[lbl, above] {\ttfamily create\_incident()} (det);
+\draw[tr] (det) -- node[lbl, left] {Below threshold\\{\ttfamily [!force]}} (rej);
+\draw[tr] (det) -- node[lbl, above] {Meets threshold\\{\ttfamily / safety.assess()}} (open);
+
+% open <-> arranged
+\draw[tr] ([yshift=8pt]open.east) -- node[lbl, above] {\ttfamily agree() [FOR UPDATE,\\portions <= left]} ([yshift=8pt]arr.west);
+\draw[tr] ([yshift=-8pt]arr.west) -- node[lbl, below] {\ttfamily fell\_through()\\{\ttfamily [pending == 0]}} ([yshift=-8pt]open.east);
+
+% Self-loop on arranged
+\draw[tr] (arr.north) .. controls (11.3, 1.95) and (13.0, 1.95) ..
+  node[lbl, above] {\ttfamily agree() [more places,\\portions <= left]} (arr.north east);
+
+% Self-loop on open (auto-expiry route switch)
+\draw[tr, draw=fwAmber!90!black] (open.north) .. controls (5.6, 2.05) and (7.6, 2.05) ..
+  node[lbl, above, text=fwAmber!80!black] {\textbf{Expiry Job:} {\ttfamily safe\_until <= now}\\{\ttfamily / route: people -> divert}} (open.north east);
+
+% To terminal states (cleanly separated labels on crossing diagonals!)
+\draw[tr] (arr.south) -- node[lbl, right] {\ttfamily hand\_over() [left < min]\\or \ttfamily close()} (cls.north);
+\draw[tr] (open.south) -- node[lbl, left] {\ttfamily cancel(reason)} (can.north);
+\draw[tr] (open.south east) to[bend left=12] node[lbl, pos=0.28, above, sloped] {\ttfamily close(disposal)} (cls.north west);
+\draw[tr] (arr.south west) to[bend left=12] node[lbl, pos=0.72, below, sloped] {\ttfamily cancel(reason)} (can.north east);
+
+% Invariant strip
+\node[draw=fwDark!50, fill=fwSlateBg, rounded corners=4pt, anchor=west, font=\sffamily\tiny, text width=14.3cm]
+  at (-0.35, -5.0) {
+  \textbf{Invariant (\texttt{domain/incident\_state.py}):} All mutations pass through \texttt{transition(incident, new)}; illegal transitions raise HTTP \texttt{409 Conflict}. Active states = \{\texttt{detected, open, arranged}\}; Terminal states (double border) = \{\texttt{rejected, cancelled, closed}\} with zero outgoing edges.
+};
+
+\end{tikzpicture}%
+}
