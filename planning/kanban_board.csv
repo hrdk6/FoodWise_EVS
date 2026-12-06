@@ -1,16 +1,16 @@
 Task ID,WBS Code,Task Title,Kanban Column,Sprint,Milestone,Priority,Owner Role,Effort (Hrs),Start Date,Due Date,Dependencies,Evidence / Commit
-FW-01,1.1,Problem Statement & Stakeholder Analysis,Done,Sprint 0,M1,High,Hardik Gaonkar (Lead),8,2026-10-05,2026-10-08,-,commit a102890
+FW-01,1.1,Problem Statement & Stakeholder Analysis,Done,Sprint 0,M1,High,Hardik Gaonkar,8,2026-10-05,2026-10-08,-,commit a102890
 FW-02,1.2,SRS Functional & Non-Functional Requirements,Done,Sprint 0,M1,High,Deepak Kumar (FE/Design),10,2026-10-07,2026-10-12,FW-01,commit a102890
-FW-03,1.3,Process Model Selection & Agile Sprint Charter,Done,Sprint 0,M1,High,Hardik Gaonkar (Lead),6,2026-10-09,2026-10-12,FW-02,README.md & Report Ch.3
-FW-04,2.1,PostgreSQL 17 Schema Migrations & FORCE RLS Policies,Done,Sprint 1,M2,High,Hardik Gaonkar (Lead),14,2026-10-12,2026-10-17,FW-02,migrations/0001-0003; commit ae095b7
-FW-05,2.2,Auth Security (Argon2id JWT Refresh Rotation & Audit Trigger),Done,Sprint 1,M2,High,Hardik Gaonkar (Lead),12,2026-10-14,2026-10-20,FW-04,core/security.py; commit ae095b7
+FW-03,1.3,Process Model Selection & Agile Sprint Charter,Done,Sprint 0,M1,High,Hardik Gaonkar,6,2026-10-09,2026-10-12,FW-02,README.md & Report Ch.3
+FW-04,2.1,PostgreSQL 17 Schema Migrations & FORCE RLS Policies,Done,Sprint 1,M2,High,Hardik Gaonkar,14,2026-10-12,2026-10-17,FW-02,migrations/0001-0003; commit ae095b7
+FW-05,2.2,Auth Security (Argon2id JWT Refresh Rotation & Audit Trigger),Done,Sprint 1,M2,High,Hardik Gaonkar,12,2026-10-14,2026-10-20,FW-04,core/security.py; commit ae095b7
 FW-06,2.3,React 19 Vite Shell OpenAPI Types & Tailwind PostCSS Fix,Done,Sprint 1,M2,High,Deepak Kumar (FE/Design),14,2026-10-13,2026-10-24,FW-04,PR #1 (685cf54); commit ee69f8f
-FW-07,3.1,Historical CSV/Excel Importer & Data Quality Validator,Done,Sprint 2,M3,Medium,Hardik Gaonkar (Lead),10,2026-10-25,2026-10-30,FW-04,commit 9c50a44; domain/dataquality.py
-FW-08,3.2,ML Feature Pipeline Censored Demand Imputation & Model Zoo,Done,Sprint 2,M3,High,Hardik Gaonkar (Lead),18,2026-10-27,2026-11-04,FW-07,commits f64ef28 66784e6 d1491f7
-FW-09,3.3,Conformal Calibration Newsvendor Qty & Counterfactual Reasons,Done,Sprint 2,M3,High,Hardik Gaonkar (Lead),14,2026-11-01,2026-11-08,FW-08,ml/conformal.py; domain/newsvendor.py
+FW-07,3.1,Historical CSV/Excel Importer & Data Quality Validator,Done,Sprint 2,M3,Medium,Hardik Gaonkar,10,2026-10-25,2026-10-30,FW-04,commit 9c50a44; domain/dataquality.py
+FW-08,3.2,ML Feature Pipeline Censored Demand Imputation & Model Zoo,Done,Sprint 2,M3,High,Hardik Gaonkar,18,2026-10-27,2026-11-04,FW-07,commits f64ef28 66784e6 d1491f7
+FW-09,3.3,Conformal Calibration Newsvendor Qty & Counterfactual Reasons,Done,Sprint 2,M3,High,Hardik Gaonkar,14,2026-11-01,2026-11-08,FW-08,ml/conformal.py; domain/newsvendor.py
 FW-10,4.1,Offline Kitchen PWA (EN/HI IndexedDB) & Live Depletion Tracker,Done,Sprint 3,M4,High,Deepak Kumar (FE/Design),14,2026-11-09,2026-11-16,FW-06,web/src/pages/Kitchen.tsx; lib/offline.ts
 FW-11,4.2,Student QR Feedback Hinglish NLP PII Scrubbing & k-Anonymity,Done,Sprint 3,M4,Medium,Aman K (FS/QA),12,2026-11-10,2026-11-17,FW-05,domain/textanalysis.py; api/feedback.py
-FW-12,4.3,Surplus Rescue State Machine Safety Gate Overpass & Atomic Claims,Done,Sprint 3,M4,High,Hardik Gaonkar (Lead),18,2026-11-12,2026-11-22,FW-04,domain/incident_state.py; services/incidents.py
+FW-12,4.3,Surplus Rescue State Machine Safety Gate Overpass & Atomic Claims,Done,Sprint 3,M4,High,Hardik Gaonkar,18,2026-11-12,2026-11-22,FW-04,domain/incident_state.py; services/incidents.py
 FW-13,5.1,129 Automated Pytest Suites Typecheck & Docker Compose Stack,Done,Sprint 4,M5,High,Aman K (FS/QA),14,2026-11-23,2026-11-29,FW-09;FW-12,commit d78d942; backend/tests/
 FW-14,5.2,DFD L0-L2 UML Sequence Statechart & Architecture Modelling,Done,Sprint 4,M5,High,Deepak Kumar (FE/Design),14,2026-11-26,2026-12-03,FW-12,diagrams/*.drawio & Report Ch.5
 FW-15,6.1,Ethical Risk Register OWASP Checklist & LaTeX Final Report,In Review,Sprint 4,M5,High,Prathweesh Dixit & All,12,2026-12-01,2026-12-05,FW-13;FW-14,report/FoodWise_CCA_Report.pdf

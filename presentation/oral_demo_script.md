@@ -8,8 +8,8 @@ This guide maps every bullet in **Section 7 (Oral Demonstration – What Each Te
 
 | Segment | Duration | Suggested Speaker | Slides & Live Tool to Show |
 |---|---|---|---|
-| **1. Problem, Scope & Stakeholders** | 1.5 min | Hardik Gaonkar (Lead) | Slides 1–3; mention UN SDG 9 & SDG 12.3 |
-| **2. Process Model & Iterative Evidence** | 1.5 min | Hardik Gaonkar (Lead) | Slides 4–5; show `git log` / README "Changes from original design" |
+| **1. Problem, Scope & Stakeholders** | 1.5 min | Hardik Gaonkar (BE/ML) | Slides 1–3; mention UN SDG 9 & SDG 12.3 |
+| **2. Process Model & Iterative Evidence** | 1.5 min | Hardik Gaonkar (BE/ML) | Slides 4–5; show `git log` / README "Changes from original design" |
 | **3. Project Plan, WBS & 9-Week Gantt** | 2.0 min | Prathweesh Dixit (Planning/Docs) | Slides 6–7; **Open GitHub Issues/Milestones** (`hrdk6/FoodWise_hrdk/issues`) & Kanban board |
 | **4. DFD L0 -> L1 -> L2 & Data Dictionary** | 2.5 min | Deepak Kumar (Frontend/Design) | Slides 8–10; **Open `diagrams/*.drawio`** in diagrams.net to show level balancing |
 | **5. Sequence Scenario & State Transitions** | 2.0 min | Aman K (Student Loop/QA) | Slides 11–12; walk through `detected -> open -> arranged -> closed` + `409 Conflict` & `people -> divert` |

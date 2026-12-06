@@ -10,7 +10,7 @@ Each organisation has **one shared sign-in** for everyone who plans food. FoodWi
 
 ## Software Engineering CCA — Team, Board & Deliverables
 
-- **Course & Assessment:** Software Engineering — Continuous Comprehensive Assessment (CCA Team Activity, 20 Marks | **CO1, CO3, CO5** | **UN SDG 9 & SDG 12.3**)
+- **Course & Assessment:** Software Engineering — Continuous Comprehensive Assessment (CCA Team Activity | **CO1, CO3, CO5** | **UN SDG 9 & SDG 12.3**)
 - **Public Kanban Board (GitHub Projects):** [FoodWise SE CCA Board](https://github.com/users/hrdk6/projects/1) — Views: [Kanban Board](https://github.com/users/hrdk6/projects/1/views/1) | [WBS & Schedule Table](https://github.com/users/hrdk6/projects/1/views/2) | [Semester Roadmap](https://github.com/users/hrdk6/projects/1/views/3)
 - **Issue Tracking & Milestones:** [Issues (`#2`–`#15`)](https://github.com/hrdk6/FoodWise_hrdk/issues) | [Milestones (`M1`–`M5`, Oct 5 – Dec 6, 2026)](https://github.com/hrdk6/FoodWise_hrdk/milestones)
 
@@ -18,10 +18,10 @@ Each organisation has **one shared sign-in** for everyone who plans food. FoodWi
 
 | Team Member | Assigned Role | Primary Engineering & CCA Contributions |
 |---|---|---|
-| **Hardik Gaonkar** | Project Lead, Backend/RLS & ML Architecture | Initial SRS/design doc (`a102890`), PostgreSQL 17 `FORCE RLS` & audit trigger, Argon2id/JWT auth, ML model zoo & conformal calibration (`f64ef28`, `66784e6`, `d1491f7`), surplus rescue engine, Dockerfiles (`d78d942`) |
+| **Hardik Gaonkar** | Backend/RLS & ML Architecture | Initial SRS/design doc (`a102890`), PostgreSQL 17 `FORCE RLS` & audit trigger, Argon2id/JWT auth, ML model zoo & conformal calibration (`f64ef28`, `66784e6`, `d1491f7`), surplus rescue engine, Dockerfiles (`d78d942`) |
 | **Deepak Kumar** | Frontend Engineering (React PWA) & System Design | React 19 + Vite 7 PWA, Tailwind PostCSS fix & PR `#1` (`ee69f8f`, `685cf54`), offline IndexedDB kitchen queue, balanced DFD Levels 0/1/2, 7 editable `.drawio` models, architecture & deployment design |
 | **Aman K** | Student QR Loop, QA Testing & Ethical Review | Zero-login Student QR feedback/RSVP loop, Hinglish NLP & PII scrubbing, $k=5$ anonymity check, 129-case `pytest` verification audit, 10-area ACM/IEEE & OWASP ethical risk register |
-| **Prathweesh Dixit** | Planning, Documentation & Presentation Lead | 198-hour WBS & 9-week Gantt schedule, GitHub Projects Kanban board & CSV export, Data Dictionary compilation, compiled LaTeX CCA report, 18-slide PowerPoint deck & oral walkthrough script |
+| **Prathweesh Dixit** | Planning, Documentation & Presentation | 198-hour WBS & 9-week Gantt schedule, GitHub Projects Kanban board & CSV export, Data Dictionary compilation, compiled LaTeX CCA report, 18-slide PowerPoint deck & oral walkthrough script |
 
 ### CCA Folder Map
 
