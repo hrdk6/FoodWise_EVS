@@ -11,7 +11,7 @@ Each organisation has **one shared sign-in** for everyone who plans food. FoodWi
 ## Software Engineering CCA — Team, Board & Deliverables
 
 - **Course & Assessment:** Software Engineering — Continuous Comprehensive Assessment (CCA Team Activity | **CO1, CO3, CO5** | **UN SDG 9 & SDG 12.3**)
-- **Public Kanban Board (GitHub Projects):** [FoodWise SE CCA Board](https://github.com/users/hrdk6/projects/1) — Views: [Kanban Board](https://github.com/users/hrdk6/projects/1/views/1) | [WBS & Schedule Table](https://github.com/users/hrdk6/projects/1/views/2) | [Semester Roadmap](https://github.com/users/hrdk6/projects/1/views/3)
+- **Public Kanban Board (GitHub Projects):** [FoodWise SE CCA Board](https://github.com/users/hrdk6/projects/1) — Views: [Kanban Board](https://github.com/users/hrdk6/projects/1/views/1) | [WBS & Schedule Table](https://github.com/users/hrdk6/projects/1/views/2) | [Project Roadmap](https://github.com/users/hrdk6/projects/1/views/3)
 - **Issue Tracking & Milestones:** [Issues (`#2`–`#15`)](https://github.com/hrdk6/FoodWise_hrdk/issues) | [Milestones (`M1`–`M5`, Oct 5 – Dec 6, 2026)](https://github.com/hrdk6/FoodWise_hrdk/milestones)
 
 ### Team Members & Assigned Roles

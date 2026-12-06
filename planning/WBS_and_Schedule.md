@@ -1,6 +1,6 @@
 # FoodWise — Project Plan, WBS, Schedule & Risk Register
 
-**Semester Window:** 9 Weeks (October 5, 2026 – December 6, 2026)  
+**Project Timeline:** 9 Weeks (October 5, 2026 – December 6, 2026)  
 **Methodology:** Agile / Scrum (Sprint 0 + 4 Two-Week/Delivery Sprints)  
 **Total Planned Effort:** 198 Person-Hours
 
@@ -57,4 +57,4 @@
 | **R-06** | **Cross-Tenant Data Leakage** across multiple colleges | Security | Low | Critical | High | Enforce `FORCE ROW LEVEL SECURITY` on all 23 tenant tables (fails closed without `app.tenant_id`) | Dedicated cross-tenant 404 test suite run before every release |
 | **R-07** | **Food-Safety Window Misconfiguration** leading to unsafe donation | Legal / Safety | Low | Critical | High | Enforce conservative defaults, require `>= 45 min` remaining, auto-divert expired food via scheduled job | Mandate explicit college food-safety officer review (`safety.reviewed = true`) before live rollout |
 | **R-08** | **Offline Kitchen Sync Conflicts** on unstable hostel Wi-Fi | Operational | Medium | Medium | Medium | Queue logs in IndexedDB with idempotent upsert keys (`tenant, canteen, date, meal, dish`) | Surface pending queue badge and manual retry button in Kitchen PWA |
-| **R-09** | **Scope Creep & Schedule Slip** during 9-week semester | Schedule | High | Medium | High | Time-boxed 2-week Agile sprints, MoSCoW prioritization (deferred SSO/S3/POS), weekly burndown review | Cut stretch goals (procurement/ERP) while protecting core CCA models and tests |
+| **R-09** | **Scope Creep & Schedule Slip** during 9-week project timeline | Schedule | High | Medium | High | Time-boxed 2-week Agile sprints, MoSCoW prioritization (deferred SSO/S3/POS), weekly burndown review | Cut stretch goals (procurement/ERP) while protecting core CCA models and tests |

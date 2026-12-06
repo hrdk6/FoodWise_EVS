@@ -6,7 +6,7 @@ Stage 5 (Option A: **GitHub Projects Kanban Board**) is **live, public, and veri
 - **Public Kanban Board (GitHub Projects v2):** https://github.com/users/hrdk6/projects/1
   - **View 1 — Kanban Board:** https://github.com/users/hrdk6/projects/1/views/1 (`Backlog`, `To Do`, `In Progress`, `Review`, `Done`)
   - **View 2 — WBS & Schedule Table:** https://github.com/users/hrdk6/projects/1/views/2 (displays `WBS`, `Owner`, `Priority`, `Effort (hrs)`, `Due Date`, `Milestone`, `Labels`)
-  - **View 3 — Semester Roadmap:** https://github.com/users/hrdk6/projects/1/views/3
+  - **View 3 — Project Roadmap:** https://github.com/users/hrdk6/projects/1/views/3
 - **GitHub Repository:** https://github.com/hrdk6/FoodWise_hrdk
 - **GitHub Issues (14 WBS Tasks `#2`–`#15`):** https://github.com/hrdk6/FoodWise_hrdk/issues
 - **GitHub Milestones (`M1`–`M5`, Oct 5 – Dec 6, 2026):** https://github.com/hrdk6/FoodWise_hrdk/milestones

@@ -4,7 +4,7 @@
 \section{Selected Software Process Model}
 
 \subsection{Process Model Selection: Agile / Scrum (Iterative \& Incremental)}
-For FoodWise, the team selected the \textbf{Agile / Scrum (Iterative and Incremental)} software process model organized into one initiation sprint (\textbf{Sprint 0}) followed by four time-boxed delivery sprints (\textbf{Sprints 1--4}) across our 9-week semester timeline (October 5 -- December 6, 2026).
+For FoodWise, the team selected the \textbf{Agile / Scrum (Iterative and Incremental)} software process model organized into one initiation sprint (\textbf{Sprint 0}) followed by four time-boxed delivery sprints (\textbf{Sprints 1--4}) across our 9-week project timeline (October 5 -- December 6, 2026).
 
 \subsection{Comparative Evaluation of Process Models}
 Table~\ref{tab:process_compare} evaluates candidate process models against six criteria central to FoodWise's technical and academic constraints.
@@ -36,8 +36,8 @@ Four concrete engineering realities made Agile/Scrum demonstrably superior for F
 \begin{enumerate}[leftmargin=1.4em, itemsep=2pt]
   \item \textbf{Empirical ML \& Domain Discovery:} Selecting the right forecasting algorithms required empirical walk-forward backtesting on our simulated campus twin (\textit{Sahyadri Institute of Technology}). Agile sprints let us benchmark a broad initial model zoo, discover training-budget overruns, trim overlapping models (\texttt{f64ef28}), and re-introduce Ridge regression based on leaderboard evidence (\texttt{66784e6}, \texttt{d1491f7}).
   \item \textbf{User-Centered Simplification:} Reviewing early workflows revealed that college messes share kitchen tablets across rotating cooks and cannot wait for local NGOs to register portal accounts. Agile retrospectives drove decisive simplifications---moving to one shared organisation login plus a separate engineer admin console, and replacing an NGO registration portal with zero-onboarding OpenStreetMap nearby discovery.
-  \item \textbf{Continuous Security \& Integrity Verification:} High-risk invariants (PostgreSQL \texttt{FORCE RLS}, atomic \texttt{FOR UPDATE} claims, ML temporal leakage guards) were built and locked down with automated \texttt{pytest} suites in Sprints 1--3 rather than deferred to end-of-semester testing.
-  \item \textbf{Transparent Academic Tracking:} Breaking the 9-week semester into 5 milestones mapped cleanly to GitHub Issues, feature branches (\texttt{feature/foodwise-hrdk}, \texttt{trim-model-zoo}), and pull-request reviews (\texttt{PR \#1}).
+  \item \textbf{Continuous Security \& Integrity Verification:} High-risk invariants (PostgreSQL \texttt{FORCE RLS}, atomic \texttt{FOR UPDATE} claims, ML temporal leakage guards) were built and locked down with automated \texttt{pytest} suites in Sprints 1--3 rather than deferred to late-stage testing.
+  \item \textbf{Transparent Milestone Tracking:} Breaking the 9-week project timeline into 5 milestones mapped cleanly to GitHub Issues, feature branches (\texttt{feature/foodwise-hrdk}, \texttt{trim-model-zoo}), and pull-request reviews (\texttt{PR \#1}).
 \end{enumerate}
 
 \begin{figure}[H]
@@ -81,7 +81,7 @@ SHAP + MAPIE + P10/P50/P90 & Counterfactual reasons + hand-written 11-quantile c
 \section{Project Plan and Scheduling}
 
 \subsection{Work Breakdown Structure (WBS)}
-The FoodWise scope was decomposed into six top-level work packages comprising 16 leaf tasks totaling \textbf{198 planned person-hours} across the 9-week semester (Figure~\ref{fig:wbs}).
+The FoodWise scope was decomposed into six top-level work packages comprising 16 leaf tasks totaling \textbf{198 planned person-hours} across the 9-week project timeline (Figure~\ref{fig:wbs}).
 
 \begin{figure}[H]
   \centering
@@ -133,13 +133,13 @@ Table~\ref{tab:wbs_table} details every WBS task, duration, effort estimate, ass
 \end{table}
 
 \clearpage
-\subsection{Project Schedule and Gantt Chart (9-Week Semester Timeline)}
-The semester started two months prior to submission; accordingly, Figure~\ref{fig:gantt} schedules all 16 WBS work items across nine calendar weeks (\textbf{Week 1: Oct 5, 2026} through \textbf{Week 9: Dec 6, 2026}), aligned with the actual Git commit timestamps and GitHub Sprint Milestones (\textbf{M1--M5}).
+\subsection{Project Schedule and Gantt Chart (9-Week Timeline)}
+Figure~\ref{fig:gantt} schedules all 16 WBS work items across a nine-week project timeline (\textbf{Week 1: Oct 5, 2026} through \textbf{Week 9: Dec 6, 2026}), aligned with the actual Git commit timestamps and GitHub Sprint Milestones (\textbf{M1--M5}).
 
 \begin{figure}[H]
   \centering
   \input{figures/fig_gantt}
-  \caption{9-Week Semester Gantt Chart for FoodWise (Oct 5 -- Dec 6, 2026) Showing Sprints, Task Durations, Owners, and Milestones M1--M5.}
+  \caption{9-Week Project Gantt Chart for FoodWise (Oct 5 -- Dec 6, 2026) Showing Sprints, Task Durations, Owners, and Milestones M1--M5.}
   \label{fig:gantt}
 \end{figure}
 
@@ -195,7 +195,7 @@ Table~\ref{tab:risks} documents nine technical, ML, operational, legal, and sche
 \textbf{R-07} & Unsafe food donation due to unreviewed holding windows & Safety/Legal & Low & Crit & Conservative defaults, $\ge 45\text{ min}$ minimum, automatic expiry job to \texttt{divert} & Require food-safety officer sign-off (\texttt{safety.reviewed}) before pilot \\
 \rowcolor{fwSlateBg}
 \textbf{R-08} & Offline kitchen sync duplicates on unstable hostel Wi-Fi & Operational & Med & Med & IndexedDB offline queue with idempotent natural-key upserts & Display pending queue counter \& manual retry control in PWA \\
-\textbf{R-09} & Schedule slippage across 9-week academic semester & Schedule & High & Med & Time-boxed sprints, strict MoSCoW scope (deferred SSO/S3/POS) & Protect core CCA models, tests, and demo; keep stretch items in backlog \\
+\textbf{R-09} & Schedule slippage across 9-week project timeline & Schedule & High & Med & Time-boxed sprints, strict MoSCoW scope (deferred SSO/S3/POS) & Protect core CCA models, tests, and demo; keep stretch items in backlog \\
 \bottomrule
 \end{tabularx}
 \end{table}
