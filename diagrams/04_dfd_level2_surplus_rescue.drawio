@@ -1,0 +1,38 @@
+<mxfile host="app.diagrams.net" modified="2026-12-06T16:45:00.000Z" agent="FoodWise SE CCA" version="24.7.17">
+  <diagram id="DFD Level 2 - Process 5.0 Surplus Rescue" name="DFD Level 2 - Process 5.0 Surplus Rescue">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1200" pageHeight="620" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="e_staff" value="Mess/Canteen Staff" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#23445d;fontStyle=1;fontSize=12;" vertex="1" parent="1"><mxGeometry x="30" y="260" width="150" height="65" as="geometry" /></mxCell>
+        <mxCell id="e_osm" value="OSM Overpass API" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#990000;fontStyle=1;fontSize=12;" vertex="1" parent="1"><mxGeometry x="1000" y="100" width="150" height="65" as="geometry" /></mxCell>
+        <mxCell id="p51" value="5.1 Threshold &amp;
+Intake Validation" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#2d6a4f;fontStyle=1;fontSize=12;arcSize=18;" vertex="1" parent="1"><mxGeometry x="250" y="80" width="175" height="70" as="geometry" /></mxCell>
+        <mxCell id="p52" value="5.2 Food-Safety
+Window Gate" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#2d6a4f;fontStyle=1;fontSize=12;arcSize=18;" vertex="1" parent="1"><mxGeometry x="500" y="80" width="175" height="70" as="geometry" /></mxCell>
+        <mxCell id="p53" value="5.3 Geo-Ranked
+Place Discovery" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#2d6a4f;fontStyle=1;fontSize=12;arcSize=18;" vertex="1" parent="1"><mxGeometry x="750" y="80" width="175" height="70" as="geometry" /></mxCell>
+        <mxCell id="p54" value="5.4 Atomic Portion
+Allocation (FOR UPDATE)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#2d6a4f;fontStyle=1;fontSize=12;arcSize=18;" vertex="1" parent="1"><mxGeometry x="500" y="280" width="195" height="75" as="geometry" /></mxCell>
+        <mxCell id="p55" value="5.5 Weighed Handover,
+Impact &amp; Expiry Reroute" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#2d6a4f;fontStyle=1;fontSize=12;arcSize=18;" vertex="1" parent="1"><mxGeometry x="500" y="460" width="195" height="75" as="geometry" /></mxCell>
+        <mxCell id="d2" value="D2: Dishes &amp; P95 Logs" style="shape=partialRectangle;whiteSpace=wrap;html=1;top=1;bottom=1;left=1;right=0;fillColor=#fff2cc;strokeColor=#b58900;fontStyle=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="250" y="280" width="170" height="45" as="geometry" /></mxCell>
+        <mxCell id="d5" value="D5: Surplus, Donations
+&amp; Place Cache" style="shape=partialRectangle;whiteSpace=wrap;html=1;top=1;bottom=1;left=1;right=0;fillColor=#fff2cc;strokeColor=#b58900;fontStyle=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="820" y="320" width="185" height="55" as="geometry" /></mxCell>
+        <mxCell id="d6" value="D6: Audit &amp; SSE Events" style="shape=partialRectangle;whiteSpace=wrap;html=1;top=1;bottom=1;left=1;right=0;fillColor=#fff2cc;strokeColor=#b58900;fontStyle=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="820" y="480" width="185" height="45" as="geometry" /></mxCell>
+        <mxCell id="r1" value="Surplus Items, Qty, Storage" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=11;" edge="1" parent="1" source="e_staff" target="p51"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="r2" value="Dish Portion/Cost + 90d P95" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=11;" edge="1" parent="1" source="d2" target="p51"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="r3" value="Validated Incident (&gt;= P95)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=11;" edge="1" parent="1" source="p51" target="p52"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="r4" value="Route (people/divert) + safe_until" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=11;" edge="1" parent="1" source="p52" target="p53"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="r5" value="1km Rounded Query" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=11;" edge="1" parent="1" source="p53" target="e_osm"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="r6" value="Candidate Places" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=11;" edge="1" parent="1" source="e_osm" target="p53"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="r7" value="Ranked Places + WhatsApp Text" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=11;" edge="1" parent="1" source="p53" target="e_staff"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="r8" value="Agreed Place + Portions" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=11;" edge="1" parent="1" source="e_staff" target="p54"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="r9" value="Row Lock &amp; Donation Record" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=11;" edge="1" parent="1" source="p54" target="d5"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="r10" value="Weighed kg / Expiry Job" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=11;" edge="1" parent="1" source="e_staff" target="p55"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="r11" value="Closed Impact (kg, meals, CO2e)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=11;" edge="1" parent="1" source="p55" target="d5"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="r12" value="Audit + SSE Broadcast" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=11;" edge="1" parent="1" source="p55" target="d6"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
