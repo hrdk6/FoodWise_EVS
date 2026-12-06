@@ -179,3 +179,10 @@ Verified in this build: the backend test suite, web typecheck, and the main staf
 - Food-safety windows and legal wording must be reviewed by the college's food-safety officer and counsel before real donations
 
 Past rescue recipients in the demo history are fictional and marked "(demo)"; live suggestions are real places from OpenStreetMap, so call before sending food.
+
+## Demo Data and Safety Notes
+
+- Demo rescue recipient records are fictional and are clearly marked as demo data.
+- Live location suggestions use OpenStreetMap.
+- Users should verify the recipient and contact details before sending food.
+- Food safety requirements should be reviewed before real food donations.
