@@ -23,7 +23,7 @@ This guide maps every bullet in **Section 7 (Oral Demonstration – What Each Te
 ## Step-by-Step Live Browser Checklist (Before Your Turn)
 
 Open these 4 browser tabs before walking up to present:
-1. **GitHub Repository:** `https://github.com/hrdk6/FoodWise_hrdk` (show README with team roles, `/requirements /planning /diagrams /report /presentation`, commit history, PR `#1` & PR `#2`).
+1. **GitHub Repository:** `https://github.com/hrdk6/FoodWise_hrdk` (show README with team roles, `/requirements /planning /diagrams /report /presentation`, commit history, PR `#1` & PR `#18`).
 2. **Public GitHub Projects Kanban Board & Milestones:** `https://github.com/users/hrdk6/projects/1` (show **Kanban Board**, **WBS & Schedule Table**, and **Semester Roadmap** views) and `https://github.com/hrdk6/FoodWise_hrdk/milestones` (`M1`–`M5`).
 3. **diagrams.net (draw.io):** Pre-load `diagrams/03_dfd_level1_system.drawio` and `diagrams/06_state_transition_rescue.drawio`.
 4. **Optional Live App Demo (`http://localhost:5173`):** If running locally (`docker compose up -d db`, API, worker, Vite), sign in as `team@sahyadri.example` / `foodwise-demo` to show:

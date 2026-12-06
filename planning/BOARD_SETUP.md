@@ -20,4 +20,4 @@ Stage 5 (Option A: **GitHub Projects Kanban Board**) is **live, public, and veri
 - **To Do (1):** `[FW-15]` 10-Minute Team Dry-Run & Viva Q&A Rehearsal
 - **In Progress (1):** `[FW-16]` Final Front-Page Metadata Check (Roll Nos / College / Instructor)
 - **Review (1):** `#15 [FW-14]` Ethical Risk Register, Final LaTeX Report, PowerPoint Deck & Oral Demonstration
-- **Done (13):** Closed & verified issues `#2` (`[FW-01]`) through `#14` (`[FW-12]` & `[FW-13]`) linked to real Git commits and Pull Requests `#1` and `#2`
+- **Done (13):** Closed & verified issues `#2` (`[FW-01]`) through `#14` (`[FW-12]` & `[FW-13]`) linked to real Git commits and Pull Requests `#1` and `#18`
