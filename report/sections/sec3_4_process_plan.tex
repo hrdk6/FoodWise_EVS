@@ -74,6 +74,7 @@ SHAP + MAPIE + P10/P50/P90 & Counterfactual reasons + hand-written 11-quantile c
 \end{tabularx}
 \end{table}
 
+\clearpage
 % ==============================================================================
 % SECTION 4: PROJECT PLAN AND SCHEDULING
 % ==============================================================================
@@ -131,6 +132,7 @@ Table~\ref{tab:wbs_table} details every WBS task, duration, effort estimate, ass
 \end{tabularx}
 \end{table}
 
+\clearpage
 \subsection{Project Schedule and Gantt Chart (9-Week Semester Timeline)}
 The semester started two months prior to submission; accordingly, Figure~\ref{fig:gantt} schedules all 16 WBS work items across nine calendar weeks (\textbf{Week 1: Oct 5, 2026} through \textbf{Week 9: Dec 6, 2026}), aligned with the actual Git commit timestamps and GitHub Sprint Milestones (\textbf{M1--M5}).
 
@@ -161,11 +163,12 @@ Table~\ref{tab:milestones} summarizes the five formal project milestones tracked
 \textbf{M3} & Validated ML Forecast Pipeline & Nov 08, 2026 & Achieved & Leak-free walk-forward zoo (\texttt{f64ef28}, \texttt{d1491f7}), 11-quantile conformal, newsvendor plan. \\
 \rowcolor{fwSlateBg}
 \textbf{M4} & Surplus Rescue, QR \& PWA & Nov 22, 2026 & Achieved & Safety-gated rescue, OSM caching, \texttt{FOR UPDATE} claims, SSE, offline PWA \& QR loop. \\
-\textbf{M5} & QA, Ethics, CCA Report \& Demo & Dec 06, 2026 & Finalizing & 129 passing tests, 7 \texttt{.drawio} models, LaTeX PDF report, Beamer slides \& oral demo. \\
+\textbf{M5} & QA, Ethics, CCA Report \& Demo & Dec 06, 2026 & Finalizing & 129 passing tests, 7 \texttt{.drawio} models, LaTeX PDF report, PPTX/PDF slides \& oral demo. \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
+\clearpage
 \subsection{Risk Identification and Management Register}
 Table~\ref{tab:risks} documents nine technical, ML, operational, legal, and schedule risks managed throughout the project.
 
@@ -173,9 +176,9 @@ Table~\ref{tab:risks} documents nine technical, ML, operational, legal, and sche
 \centering
 \caption{FoodWise Project Risk Register and Mitigation Plan}
 \label{tab:risks}
-\renewcommand{\arraystretch}{1.15}
-\tiny
-\begin{tabularx}{\textwidth}{C{0.75cm} L{2.75cm} C{1.35cm} C{0.7cm} C{0.7cm} L{4.45cm} Y}
+\renewcommand{\arraystretch}{1.22}
+\scriptsize
+\begin{tabularx}{\textwidth}{C{0.85cm} L{2.85cm} C{1.45cm} C{0.75cm} C{0.75cm} L{4.55cm} Y}
 \toprule
 \rowcolor{fwDark}
 \textcolor{white}{\textbf{ID}} & \textcolor{white}{\textbf{Risk Description}} & \textcolor{white}{\textbf{Category}} & \textcolor{white}{\textbf{Prob}} & \textcolor{white}{\textbf{Imp}} & \textcolor{white}{\textbf{Proactive Mitigation}} & \textcolor{white}{\textbf{Contingency Plan}} \\

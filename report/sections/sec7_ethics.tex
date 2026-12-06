@@ -10,11 +10,12 @@ Table~\ref{tab:ethics} addresses all ten ethical, legal, and professional risk d
 
 \begin{table}[H]
 \centering
+\setlength{\tabcolsep}{4pt}
 \caption{Ethical, Security, Legal, and Professional Risk-and-Mitigation Matrix}
 \label{tab:ethics}
-\renewcommand{\arraystretch}{1.16}
+\renewcommand{\arraystretch}{0.95}
 \tiny
-\begin{tabularx}{\textwidth}{L{2.25cm} L{3.65cm} L{2.45cm} Y}
+\begin{tabularx}{\textwidth}{L{1.90cm} L{3.65cm} L{2.55cm} Y}
 \toprule
 \rowcolor{fwDark}
 \textcolor{white}{\textbf{Ethical Area}} & \textcolor{white}{\textbf{Identified Risk in FoodWise}} & \textcolor{white}{\textbf{Potential Impact}} & \textcolor{white}{\textbf{Implemented Mitigation \& Code Evidence}} \\
@@ -38,11 +39,14 @@ Table~\ref{tab:ethics} addresses all ten ethical, legal, and professional risk d
 \end{tabularx}
 \end{table}
 
+\vspace{-6pt}
 \subsection{Statement of Professional Responsibilities}
+{\footnotesize
 As student software engineers designing a socio-technical platform operating at the intersection of institutional infrastructure, machine learning, and public food safety, our team commits to the eight principles of the \textbf{ACM/IEEE-CS Software Engineering Code of Ethics and Professional Practice}~\cite{acm_ethics}:
-\begin{itemize}[leftmargin=1.4em, itemsep=2pt]
+\begin{itemize}[leftmargin=1.4em, itemsep=1pt, topsep=1pt, parsep=0pt]
   \item \textbf{Public Safety First (Principle 1):} Human health overrides waste reduction. FoodWise never automatically dispatches food or certifies edibility; human staff make every call, and expired batches automatically divert away from human consumption. Before any real campus deployment, the institution's food-safety officer and legal counsel must approve all holding windows under FSSAI regulations.
   \item \textbf{Honesty About Limitations (Principles 2 \& 3):} We explicitly document every unverified gap (e.g., untested Docker build in CI, missing college OIDC SSO, city-variable OpenStreetMap shelter coverage) in both \texttt{README.md} and Section~8.2 rather than overstating system readiness.
   \item \textbf{Data Minimization \& Accountability (Principles 4 \& 6):} We collect the minimum data required to forecast dishes and protect student dignity through $k$-anonymity, salted hashing, PII scrubbing, and database-enforced tenant isolation, while maintaining an immutable audit log for institutional accountability.
   \item \textbf{Respect for Open Knowledge \& Collaboration (Principles 7 \& 8):} All third-party open-source libraries, Creative Commons imagery, and OpenStreetMap civic datasets are properly attributed, and every team member accepts joint professional responsibility for understanding, testing, and transparently explaining all submitted artifacts.
 \end{itemize}
+}

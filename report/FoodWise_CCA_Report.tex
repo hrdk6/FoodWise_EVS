@@ -47,7 +47,7 @@
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern}
 \usepackage{microtype}
-\usepackage[a4paper, margin=2.15cm, headheight=15pt]{geometry}
+\usepackage[a4paper, top=1.9cm, bottom=1.95cm, left=1.95cm, right=1.95cm, headheight=15pt]{geometry}
 \usepackage{amsmath,amssymb}
 \usepackage[table]{xcolor}
 \usepackage{booktabs}
@@ -99,18 +99,26 @@
 \definecolor{fwBorder}{HTML}{CBD5E1}     % Subtle Rule Gray
 
 \color{fwCharcoal}
-\setstretch{1.12}
+\setstretch{1.09}
+\widowpenalty=10000
+\clubpenalty=10000
+\setlength{\intextsep}{6pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{4pt}
+\setlength{\belowcaptionskip}{4pt}
 
 % Section Heading Styling
 \titleformat{\section}
   {\Large\sffamily\bfseries\color{fwDark}}
   {\thesection}{0.75em}{}[\vspace{-4pt}\color{fwDark!40}\titlerule]
+\titlespacing*{\section}{0pt}{8pt}{4pt}
 \titleformat{\subsection}
   {\large\sffamily\bfseries\color{fwNavy}}
   {\thesubsection}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{8pt}{3pt}
 \titleformat{\subsubsection}
   {\normalsize\sffamily\bfseries\color{fwSage}}
   {\thesubsubsection}{0.5em}{}
+\titlespacing*{\subsubsection}{0pt}{6pt}{2pt}
 
 % Header and Footer
 \pagestyle{fancy}
@@ -242,7 +250,7 @@ Course Instructor & \FacultyName & Submission Date & \SubmissionDate \\
 \sffamily\footnotesize
 \textbf{GitHub Repository (Public):} \href{\GitHubRepoHref}{\texttt{\GitHubRepoURL}}\\
 \textbf{GitHub Issues \& Sprint Milestones:} \href{\GitHubIssuesHref}{\texttt{https://github.com/hrdk6/FoodWise\_hrdk/issues}}\\
-\textbf{Project Board URL (Trello / OpenProject / GitHub Projects):} \href{\ProjectBoardHref}{\texttt{\ProjectBoardURL}}\\
+\textbf{GitHub Projects Kanban Board (Public):} \href{\ProjectBoardHref}{\texttt{\ProjectBoardURL}}\\
 \textbf{Repository CCA Folders:} \texttt{/requirements}, \texttt{/planning}, \texttt{/diagrams} (editable \texttt{.drawio}), \texttt{/report}, \texttt{/presentation}
 \end{tcolorbox}
 
@@ -275,15 +283,15 @@ This report documents the complete Software Engineering lifecycle of FoodWise ac
 \pagenumbering{arabic}
 
 \input{sections/sec1_2_intro_req}
-\newpage
+\clearpage
 \input{sections/sec3_4_process_plan}
-\newpage
+\clearpage
 \input{sections/sec5_design}
-\newpage
+\clearpage
 \input{sections/sec6_tools_collab}
-\newpage
+\clearpage
 \input{sections/sec7_ethics}
-\newpage
+\clearpage
 \input{sections/sec8_conclusion}
 
 \end{document}

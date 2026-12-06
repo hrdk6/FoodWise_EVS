@@ -7,6 +7,7 @@ All formal design models below are maintained both as native vector diagrams in 
 
 % ------------------------------------------------------------------------------
 \subsection{Data Flow Diagrams (DFD Levels 0, 1, and 2)}
+Following Yourdon--DeMarco structured analysis conventions, rectangles denote external entities (stakeholders or public web APIs), rounded boxes denote numbered software processes, open-sided bars denote persistent data stores (\textbf{D1}--\textbf{D6}), and directed arrows represent structured data flows balanced strictly across levels.
 
 \subsubsection{DFD Level 0 (Context Diagram)}
 Figure~\ref{fig:dfd_l0} models FoodWise as a single top-level process (\textbf{0.0 FoodWise System}) interacting with three human stakeholder groups (College Mess/Canteen Staff, Students/Diners, Platform Admin Engineer) and three external web services (OpenStreetMap Overpass, Open-Meteo Weather, Wikimedia Commons).
@@ -18,12 +19,13 @@ Figure~\ref{fig:dfd_l0} models FoodWise as a single top-level process (\textbf{0
   \label{fig:dfd_l0}
 \end{figure}
 
+\clearpage
 \subsubsection{DFD Level 1 (System Decomposition)}
 Figure~\ref{fig:dfd_l1} decomposes Process \textbf{0.0} into six cohesive functional processes (\textbf{1.0}--\textbf{6.0}) backed by six logical PostgreSQL/object data stores (\textbf{D1}--\textbf{D6}). Every external entity and boundary data flow from Level 0 is strictly preserved.
 
 \begin{figure}[H]
   \centering
-  \input{figures/fig_dfd_l1}
+  \scalebox{0.93}{\input{figures/fig_dfd_l1}}
   \caption{DFD Level 1 (System Decomposition) Showing Processes 1.0--6.0 and Data Stores D1--D6.}
   \label{fig:dfd_l1}
 \end{figure}
@@ -33,11 +35,12 @@ Figure~\ref{fig:dfd_l2_rescue} decomposes \textbf{Process 5.0 (Surplus Rescue \&
 
 \begin{figure}[H]
   \centering
-  \input{figures/fig_dfd_l2_rescue}
+  \scalebox{0.92}{\input{figures/fig_dfd_l2_rescue}}
   \caption{DFD Level 2 Decomposition of Process 5.0 (Surplus Rescue Coordination \& Safety Assessment).}
   \label{fig:dfd_l2_rescue}
 \end{figure}
 
+\clearpage
 \subsubsection{DFD Level 2 --- Decomposition of Process 4.0 (Demand Forecasting \& Prep Optimization)}
 To ensure complete coverage of both core intelligence engines during oral examination, Figure~\ref{fig:dfd_l2_ml} also decomposes \textbf{Process 4.0 (Demand Forecast \& Prep Optimization)} into sub-processes \textbf{4.1}--\textbf{4.4}: leak-free feature engineering with right-censored demand imputation, expanding-window walk-forward model zoo selection, grouped 11-quantile conformal calibration with newsvendor sizing, and counterfactual reason generation with manager approval/override.
 
@@ -75,6 +78,7 @@ Table~\ref{tab:dfd_balance} verifies strict Yourdon--DeMarco balancing across Le
 \end{tabularx}
 \end{table}
 
+\clearpage
 % ------------------------------------------------------------------------------
 \subsection{Data Dictionary}
 Following structured analysis conventions (\texttt{=} is composed of, \texttt{+} and, \texttt{\{\}} iteration, \texttt{[\,|\,]} selection, \texttt{()} optional), Tables~\ref{tab:dd_flows}--\ref{tab:dd_elements} define FoodWise's primary data flows, data stores, and data elements directly from \texttt{backend/foodwise/db/models.py}.
@@ -181,6 +185,7 @@ To demonstrate both business impact and distributed systems rigor during the ora
   \label{fig:sequence}
 \end{figure}
 
+\clearpage
 \subsubsection{Formal State Transition Model (For Live Oral Walkthrough)}
 Figure~\ref{fig:state_rescue} and Table~\ref{tab:state_transitions} specify the exact finite state machine enforced inside \nolinkurl{backend/foodwise/domain/incident_state.py}. Any invalid transition attempt raises HTTP \texttt{409 Conflict}.
 
@@ -218,6 +223,7 @@ Figure~\ref{fig:state_rescue} and Table~\ref{tab:state_transitions} specify the 
 \end{tabularx}
 \end{table}
 
+\clearpage
 % ------------------------------------------------------------------------------
 \subsection{System Architecture, Technology Choices, Scalability and Deployment}
 
@@ -256,6 +262,7 @@ Table~\ref{tab:tech_stack} documents every technology choice present in \texttt{
 \end{tabularx}
 \end{table}
 
+\clearpage
 \subsubsection{Scalability Capabilities, Limitations and Likely Bottlenecks}
 FoodWise's single-database, single-backend design is intentionally streamlined for rapid deployment on a single institutional server (capable of comfortably serving 10--30 college campuses with $\sim$100 canteens and thousands of daily student QR scans). Beyond that scale, five concrete bottlenecks emerge along with clear mitigation paths:
 \begin{enumerate}[leftmargin=1.4em, itemsep=2pt]

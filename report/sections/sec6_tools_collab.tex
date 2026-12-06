@@ -56,33 +56,35 @@ Table~\ref{tab:git_commits} presents the real, verifiable commit history extract
 \end{tabularx}
 \end{table}
 
+\clearpage
 \subsection{Project Management Board and GitHub Issue Tracking}
 All 14 sprint work packages (\textbf{Issues \#2 through \#15}) and all five formal milestones (\textbf{M1--M5}) are populated live on GitHub Issues (\href{\GitHubIssuesHref}{\texttt{hrdk6/FoodWise\_hrdk/issues}}) with owner metadata, effort estimates, due dates, priority, sprint, and functional-area labels. These issues are linked directly into our public \textbf{GitHub Projects Kanban Board} (\href{\ProjectBoardHref}{\texttt{\ProjectBoardURL}}), configured with three views (\textit{Kanban Board}, \textit{WBS \& Schedule Table}, and \textit{Semester Roadmap}) and five CCA workflow columns (\textit{Backlog, To Do, In Progress, Review, Done}). A full CSV export is also preserved in \nolinkurl{planning/kanban_board.csv} alongside a high-resolution capture in \nolinkurl{planning/github_project_board_screenshot.png}. Figure~\ref{fig:kanban} shows the live public GitHub Projects board verified without login.
 
 \begin{figure}[H]
   \centering
-  {\setlength{\fboxsep}{1.5pt}\color{fwBorder}\fbox{\includegraphics[width=0.98\textwidth]{figures/board_screenshot.png}}}
-  \caption{Live Public GitHub Projects Kanban Board (\texttt{FoodWise SE CCA Board} at \texttt{github.com/users/hrdk6/projects/1}) Showing All 5 CCA Columns, WBS IDs, Owners, Priorities, Due Dates, Milestones (M1--M5), and Linked Issues (\#2--\#15).}
+  {\setlength{\fboxsep}{1.5pt}\color{fwBorder}\fbox{\includegraphics[width=0.95\textwidth]{figures/board_screenshot.png}}}
+  \caption[Live Public GitHub Projects Kanban Board (FoodWise SE CCA Board)]{Live Public GitHub Projects Kanban Board (\texttt{FoodWise SE CCA Board} at \texttt{github.com/users/hrdk6/projects/1}) Showing All 5 CCA Columns, WBS IDs, Owners, Priorities, Due Dates, Milestones (M1--M5), and Linked Issues (\#2--\#15).}
   \label{fig:kanban}
 \end{figure}
 
 \begin{tcolorbox}[fwbox, title={Verified Public Project Board \& Repository Tracking Links}]
 \sffamily\footnotesize
 \textbf{Public GitHub Projects Board (No Login Required):} \href{\ProjectBoardHref}{\texttt{\ProjectBoardURL}}\\[2pt]
-\textbf{Configured Board Views:} \textit{Kanban Board} (\texttt{/views/1}, 5 columns: Backlog, To Do, In Progress, Review, Done) $\cdot$ \textit{WBS \& Schedule Table} (\texttt{/views/2}) $\cdot$ \textit{Semester Roadmap} (\texttt{/views/3}).\\[2pt]
-\textbf{GitHub Issues \& Milestones Tracker:} \href{\GitHubIssuesHref}{\texttt{https://github.com/hrdk6/FoodWise\_hrdk/issues}} (13 Closed in \textit{Done}, 1 Active in \textit{Review}, 5 Milestones M1--M5, plus 5 tracked stretch/rehearsal cards) $\cdot$ CSV export archived at \texttt{planning/kanban\_board.csv}.
+\textbf{Board Views:} \textit{Kanban Board} (\texttt{/views/1}: Backlog, To Do, In Progress, Review, Done) $\cdot$ \textit{WBS \& Schedule Table} (\texttt{/views/2}) $\cdot$ \textit{Semester Roadmap} (\texttt{/views/3}).\\[2pt]
+\textbf{GitHub Issues \& Milestones:} \href{\GitHubIssuesHref}{\texttt{https://github.com/hrdk6/FoodWise\_hrdk/issues}} (13 Closed in \textit{Done}, 1 Active in \textit{Review}, 5 Milestones M1--M5, plus 5 tracked stretch/rehearsal cards) $\cdot$ CSV export archived at \texttt{planning/kanban\_board.csv}.
 \end{tcolorbox}
 
+\clearpage
 \subsection{Team Member Contribution Evidence}
-Table~\ref{tab:contributions} records the transparent division of labor across engineering, formal modelling, quality assurance, and oral presentation responsibilities so every team member can explain and defend their work during the live viva.
+Table~\ref{tab:contributions} records each member's verified deliverables across engineering, formal modelling, quality assurance, and oral presentation so every team member can explain and defend their work during the live viva.
 
 \begin{table}[H]
 \centering
 \caption{Evidence of Individual Team Member Contributions}
 \label{tab:contributions}
-\renewcommand{\arraystretch}{1.2}
-\scriptsize
-\begin{tabularx}{\textwidth}{L{2.85cm} L{2.45cm} Y L{2.8cm}}
+\renewcommand{\arraystretch}{1.24}
+\footnotesize
+\begin{tabularx}{\textwidth}{L{2.65cm} L{2.65cm} Y L{3.1cm}}
 \toprule
 \rowcolor{fwNavy}
 \textcolor{white}{\textbf{Team Member}} & \textcolor{white}{\textbf{Assigned Role}} & \textcolor{white}{\textbf{Key Technical \& CCA Deliverables}} & \textcolor{white}{\textbf{Verifiable Evidence}} \\
@@ -96,3 +98,12 @@ Table~\ref{tab:contributions} records the transparent division of labor across e
 \bottomrule
 \end{tabularx}
 \end{table}
+
+\subsection{Oral Demonstration and Live Walkthrough Protocol}
+In compliance with Section~7 of the CCA guidelines, all four team members participate equally during the live 10--12 minute oral presentation and browser walkthrough (detailed speaker notes are embedded across all 18 slides in \texttt{presentation/FoodWise\_CCA\_Presentation.pptx} and \texttt{presentation/oral\_demo\_script.md}):
+\begin{itemize}[leftmargin=1.4em, itemsep=2pt]
+  \item \textbf{\MemberOneName:} Introduces the campus waste problem (UN SDG~9 \& 12.3), justifies Agile/Scrum using the real Git evolution from \texttt{a102890}, and explains the 5-layer architecture and PostgreSQL~17 \texttt{FORCE RLS} stack.
+  \item \textbf{\MemberFourName:} Walks through the 198-hour WBS and 9-week Gantt schedule, then opens the live public GitHub Projects board (\href{\ProjectBoardHref}{\texttt{projects/1}}) and repository (\texttt{README.md}, 5 CCA folders, PR~\#1 \& PR~\#18).
+  \item \textbf{\MemberTwoName:} Demonstrates DFD Level~0 $\rightarrow$ Level~1 $\rightarrow$ Level~2 balancing live inside \texttt{diagrams.net} (\texttt{/diagrams/*.drawio}), reviews the Data Dictionary, and explains Docker deployment and scalability bottlenecks.
+  \item \textbf{\MemberThreeName:} Walks through the Surplus Rescue UML Sequence diagram (including HTTP \texttt{409 Conflict} row locking) and \texttt{SurplusIncident} state machine (\texttt{people -> divert}), then presents the 10-area ethical audit and 129-case \texttt{pytest} QA summary.
+\end{itemize}
