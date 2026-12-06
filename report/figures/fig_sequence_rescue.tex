@@ -1,0 +1,86 @@
+% Figure 8: UML Sequence Diagram — Surplus Food Rescue (Polished Zero-Overlap Layout)
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  >=Stealth,
+  actor/.style={draw=fwNavy, fill=fwBlueTint, rounded corners=3pt, thick, align=center,
+                minimum width=2.3cm, minimum height=0.85cm, text width=2.15cm, font=\sffamily\scriptsize\bfseries},
+  msg/.style={->, thick, draw=fwDark},
+  ret/.style={->, dashed, thick, draw=fwNavy},
+  err/.style={->, thick, draw=fwCrimson},
+  altbox/.style={draw=fwAmber!85!black, thick, rounded corners=3pt},
+  errbox/.style={draw=fwCrimson!85!black, thick, rounded corners=3pt},
+  mlbl/.style={above=1pt, font=\sffamily\tiny, fill=white, inner sep=1pt}
+]
+
+\def\xa{0.0}
+\def\xb{2.95}
+\def\xc{5.95}
+\def\xd{8.95}
+\def\xe{11.95}
+\def\xf{14.95}
+\def\ybot{-15.25}
+
+\node[actor] (A) at (\xa, 0) {Kitchen Staff\\(PWA)};
+\node[actor] (B) at (\xb, 0) {FastAPI API\\{\tiny\ttfamily incidents.py}};
+\node[actor] (C) at (\xc, 0) {Safety \& State\\{\tiny\ttfamily domain/}};
+\node[actor] (D) at (\xd, 0) {Places Service\\+ Overpass};
+\node[actor] (E) at (\xe, 0) {PostgreSQL 17\\{\tiny RLS + Lock}};
+\node[actor] (F) at (\xf, 0) {Worker \& SSE\\Broadcaster};
+
+\foreach \x in {\xa,\xb,\xc,\xd,\xe,\xf} {
+  \draw[dashed, gray!65, thick] (\x, -0.45) -- (\x, \ybot);
+}
+
+% Phase 1: Incident Creation
+\draw[msg] (\xa, -1.10) -- node[mlbl] {1. \texttt{POST /incidents} (items, qty, storage, cooked\_at)} (\xb, -1.10);
+\draw[msg] (\xb, -1.65) -- node[mlbl] {2. Query 90d P95 threshold \& INSERT {\ttfamily detected}} (\xe, -1.65);
+
+% ALT 1: Threshold & Safety
+\draw[altbox] (-0.85, -2.05) rectangle (12.85, -4.95);
+\node[fill=fwAmberTint, draw=fwAmber!85!black, anchor=north west, font=\sffamily\tiny\bfseries, inner sep=2pt]
+  at (-0.85, -2.05) {alt [Threshold \& Safety Assessment]};
+\node[anchor=west, font=\sffamily\tiny\bfseries, text=fwCrimson] at (-0.45, -2.62) {[total\_kg < required\_kg AND !force] (Edge Case)};
+\draw[err] (\xb, -3.12) -- node[mlbl] {3a. \texttt{transition(detected -> rejected)}} (\xc, -3.12);
+\draw[ret] (\xb, -3.55) -- node[mlbl] {HTTP 201 ({\ttfamily status="rejected"})} (\xa, -3.55);
+\draw[dashed, fwAmber!85!black] (-0.85, -3.82) -- (12.85, -3.82);
+\node[anchor=west, font=\sffamily\tiny\bfseries, text=fwDark] at (-0.45, -4.12) {[Meets Threshold] (Normal Flow)};
+\draw[msg] (\xb, -4.62) -- node[mlbl] {3b. \texttt{safety.assess()} $\rightarrow$ {\ttfamily route=people/divert}, {\ttfamily open}} (\xc, -4.62);
+
+\draw[msg] (\xb, -5.45) -- node[mlbl] {4. Persist {\ttfamily open} + Enqueue {\ttfamily surplus\_expiry} at {\ttfamily safe\_until}} (\xe, -5.45);
+\draw[ret] (\xb, -5.98) -- node[mlbl] {5. HTTP 201 ({\ttfamily IncidentDetail} + WhatsApp {\ttfamily share\_text})} (\xa, -5.98);
+
+% Phase 2: Nearby Place Discovery
+\draw[msg] (\xa, -6.65) -- node[mlbl] {6. \texttt{GET /places/nearby} (lat, lon, route)} (\xd, -6.65);
+\draw[altbox] (2.25, -7.00) rectangle (12.85, -8.35);
+\node[fill=fwAmberTint, draw=fwAmber!85!black, anchor=north west, font=\sffamily\tiny\bfseries, inner sep=2pt]
+  at (2.25, -7.00) {opt [Cache Miss $\rightarrow$ Overpass Failover]};
+\draw[msg] (\xd, -7.62) -- node[mlbl] {7a. Query 1 km cell $\rightarrow$ Save {\ttfamily place\_cache}} (\xe, -7.62);
+\node[anchor=west, font=\sffamily\tiny\itshape, text=fwCrimson] at (2.45, -8.08)
+  {Error Fallback: If all Overpass mirrors timeout, serve stale cache + allow manual entry};
+\draw[ret] (\xd, -8.85) -- node[mlbl] {8. Ranked Places (distance, phone, hours, history)} (\xa, -8.85);
+
+% Phase 3: Atomic Portion Allocation
+\draw[msg] (\xa, -9.50) -- node[mlbl] {9. \texttt{POST /incidents/\{id\}/donations} (place, portions)} (\xb, -9.50);
+\draw[msg] (\xb, -10.05) -- node[mlbl] {10. \texttt{SELECT ... FROM surplus\_incidents FOR UPDATE} (Row Lock)} (\xe, -10.05);
+
+% ALT 2: Concurrency Error vs Atomic Commit
+\draw[errbox] (-0.85, -10.45) rectangle (15.75, -13.25);
+\node[fill=fwRoseTint, draw=fwCrimson!85!black, anchor=north west, font=\sffamily\tiny\bfseries, inner sep=2pt]
+  at (-0.85, -10.45) {alt [Atomic Portion Validation]};
+\node[anchor=west, font=\sffamily\tiny\bfseries, text=fwCrimson] at (-0.45, -11.02)
+  {[portions > remaining OR safe\_until <= now] (Concurrency / Expiry Error)};
+\draw[err] (\xb, -11.55) -- node[mlbl] {11a. HTTP 409 ({\ttfamily over\_allocated}); Rollback} (\xa, -11.55);
+\draw[dashed, fwCrimson!85!black] (-0.85, -11.82) -- (15.75, -11.82);
+\node[anchor=west, font=\sffamily\tiny\bfseries, text=fwDark] at (-0.45, -12.12) {[Valid Allocation] (Normal Flow)};
+\draw[msg] (\xb, -12.62) -- node[mlbl] {11b. INSERT {\ttfamily donations}, {\ttfamily open -> arranged}, {\ttfamily pg\_notify}} (\xe, -12.62);
+\draw[msg] (\xe, -13.02) -- node[mlbl] {12. Push SSE {\ttfamily snapshot}} (\xf, -13.02);
+
+% Phase 4: Weighed Handover & Auto-Expiry
+\draw[msg] (\xa, -13.85) -- node[mlbl] {13. \texttt{POST .../handed-over} (weight\_kg) $\rightarrow$ Compute Impact (kg, meals, INR, CO$_2$e) $\rightarrow$ {\ttfamily closed}} (\xe, -13.85);
+\draw[ret] (\xf, -14.40) -- node[mlbl] {14. Broadcast final SSE snapshot + immutable {\ttfamily audit\_logs} entry} (\xa, -14.40);
+\node[draw=fwCrimson, fill=fwRoseTint, rounded corners=2pt, font=\sffamily\tiny, text width=15.9cm, align=left]
+  at (7.45, -15.05) {\textbf{Alternative (Async Expiry Job):} If {\ttfamily safe\_until} elapses while {\ttfamily status="open"}, Worker claims {\ttfamily surplus\_expiry} via {\ttfamily SKIP LOCKED}, locks row, switches {\ttfamily route: people -> divert} (animal shelters / gaushalas / compost), and broadcasts SSE warning.};
+
+\end{tikzpicture}%
+}

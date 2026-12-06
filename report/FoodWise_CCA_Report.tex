@@ -1,0 +1,289 @@
+% ==============================================================================
+% FoodWise — Software Engineering CCA Project Report
+% Compile with: pdflatex FoodWise_CCA_Report.tex (run twice for TOC/refs)
+% ==============================================================================
+\documentclass[11pt,a4paper]{article}
+
+% ==============================================================================
+% 1. QUICK-EDIT COVER PAGE & TEAM METADATA (FILL FINAL NAMES / URLS HERE)
+% ==============================================================================
+\newcommand{\InstitutionName}{[Enter Your College / University Name]}
+\newcommand{\DepartmentName}{Department of Computer Engineering / Information Technology}
+\newcommand{\CourseCode}{SE-CCA}
+\newcommand{\CourseTitle}{Software Engineering}
+\newcommand{\AcademicYear}{2026--2027}
+\newcommand{\SemesterInfo}{Semester V / VI (9-Week Project Cycle: Oct 5 -- Dec 6, 2026)}
+\newcommand{\FacultyName}{[Enter Course Instructor / Faculty Name]}
+\newcommand{\SubmissionDate}{December 6, 2026}
+
+% --- Team Members (Edit names, roll numbers, and roles at the end) ---
+\newcommand{\MemberOneName}{Hardik Gaonkar}
+\newcommand{\MemberOneID}{[Roll No. / PRN 1]}
+\newcommand{\MemberOneRole}{Project Lead, Backend/RLS \& ML Architecture}
+
+\newcommand{\MemberTwoName}{Deepak Kumar}
+\newcommand{\MemberTwoID}{[Roll No. / PRN 2]}
+\newcommand{\MemberTwoRole}{Frontend Engineering (React PWA) \& System Design}
+
+\newcommand{\MemberThreeName}{Aman K}
+\newcommand{\MemberThreeID}{[Roll No. / PRN 3]}
+\newcommand{\MemberThreeRole}{Student QR Loop, QA Testing \& Ethical Review}
+
+\newcommand{\MemberFourName}{Prathweesh Dixit}
+\newcommand{\MemberFourID}{[Roll No. / PRN 4]}
+\newcommand{\MemberFourRole}{Planning, Documentation \& Presentation Lead}
+
+% --- Live Repository & Project Management Board URLs ---
+\newcommand{\GitHubRepoURL}{https://github.com/hrdk6/FoodWise\_hrdk}
+\newcommand{\GitHubRepoHref}{https://github.com/hrdk6/FoodWise_hrdk}
+\newcommand{\GitHubIssuesHref}{https://github.com/hrdk6/FoodWise_hrdk/issues}
+\newcommand{\ProjectBoardURL}{https://github.com/users/hrdk6/projects/1}
+\newcommand{\ProjectBoardHref}{https://github.com/users/hrdk6/projects/1}
+
+% ==============================================================================
+% 2. PACKAGES & TYPOGRAPHY
+% ==============================================================================
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper, margin=2.15cm, headheight=15pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage[table]{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{parskip}
+\usepackage{setspace}
+\usepackage{tcolorbox}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,arrows.meta,positioning,fit,calc,backgrounds}
+
+\usepackage[
+  colorlinks=true,
+  linkcolor=fwDark,
+  urlcolor=fwNavy,
+  citecolor=fwDark,
+  plainpages=false,
+  pdfpagelabels=true,
+  bookmarksopen=true,
+  pdftitle={FoodWise — Software Engineering CCA Project Report},
+  pdfauthor={FoodWise Team}
+]{hyperref}
+
+% ==============================================================================
+% 3. HARMONIZED FOODWISE COLOR PALETTE & STYLES
+% ==============================================================================
+\definecolor{fwDark}{HTML}{1B4332}       % Deep Forest Green (Primary)
+\definecolor{fwSage}{HTML}{2D6A4F}       % Medium Sage (Secondary)
+\definecolor{fwMint}{HTML}{D8F3DC}       % Soft Mint Fill
+\definecolor{fwMintLight}{HTML}{F0FAF2}  % Very Light Mint
+\definecolor{fwNavy}{HTML}{1E3A5F}       % Technical Slate Navy
+\definecolor{fwBlueTint}{HTML}{EBF3FA}   % Light Blue Fill
+\definecolor{fwAmber}{HTML}{B45309}      % Warm Amber Accent
+\definecolor{fwAmberTint}{HTML}{FEF3C7}  % Soft Amber Fill
+\definecolor{fwCrimson}{HTML}{991B1B}    % Alert Crimson
+\definecolor{fwRoseTint}{HTML}{FEE2E2}   % Soft Rose Fill
+\definecolor{fwPurple}{HTML}{5B21B6}     % Sprint/Proxy Purple
+\definecolor{fwPurpleTint}{HTML}{EDE9FE} % Soft Purple Fill
+\definecolor{fwSlateBg}{HTML}{F8FAFC}    % Neutral Light Slate
+\definecolor{fwCharcoal}{HTML}{1F2937}   % Body Text Charcoal
+\definecolor{fwBorder}{HTML}{CBD5E1}     % Subtle Rule Gray
+
+\color{fwCharcoal}
+\setstretch{1.12}
+
+% Section Heading Styling
+\titleformat{\section}
+  {\Large\sffamily\bfseries\color{fwDark}}
+  {\thesection}{0.75em}{}[\vspace{-4pt}\color{fwDark!40}\titlerule]
+\titleformat{\subsection}
+  {\large\sffamily\bfseries\color{fwNavy}}
+  {\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}
+  {\normalsize\sffamily\bfseries\color{fwSage}}
+  {\thesubsubsection}{0.5em}{}
+
+% Header and Footer
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\footnotesize\color{fwDark}\textbf{FoodWise} --- Software Engineering CCA Report}
+\fancyhead[R]{\sffamily\footnotesize\color{gray}CO1, CO3, CO5 \textbar{} UN SDG 9}
+\fancyfoot[L]{\sffamily\footnotesize\color{gray}\CourseTitle{} (\CourseCode)}
+\fancyfoot[R]{\sffamily\footnotesize\color{fwDark}\textbf{Page \thepage}}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+% Caption Styling
+\captionsetup{
+  font={small,sf},
+  labelfont={bf,color=fwDark},
+  margin=8pt
+}
+
+% Callout Box Styles
+\tcbset{
+  fwbox/.style={
+    colback=fwMintLight,
+    colframe=fwDark,
+    boxrule=0.8pt,
+    arc=4pt,
+    left=8pt, right=8pt, top=6pt, bottom=6pt,
+    fonttitle=\sffamily\bfseries\small
+  },
+  fwplaceholder/.style={
+    colback=fwAmberTint!55,
+    colframe=fwAmber,
+    boxrule=1pt,
+    arc=4pt,
+    left=8pt, right=8pt, top=6pt, bottom=6pt,
+    fonttitle=\sffamily\bfseries\small
+  }
+}
+
+% Compact table column helpers
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\lstset{
+  basicstyle=\ttfamily\scriptsize,
+  backgroundcolor=\color{fwSlateBg},
+  frame=single,
+  rulecolor=\color{fwBorder},
+  breaklines=true,
+  columns=fullflexible
+}
+
+% ==============================================================================
+% 4. DOCUMENT BEGIN & FORMAL COVER PAGE
+% ==============================================================================
+\begin{document}
+
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture, overlay]
+  % Top institutional color banner
+  \fill[fwDark] (current page.north west) rectangle ([yshift=-2.85cm]current page.north east);
+  \fill[fwAmber] ([yshift=-2.85cm]current page.north west) rectangle ([yshift=-3.00cm]current page.north east);
+  % Bottom subtle bar
+  \fill[fwDark] (current page.south west) rectangle ([yshift=0.65cm]current page.south east);
+\end{tikzpicture}
+
+\vspace*{-1.55cm}
+\begin{center}
+  {\sffamily\large\bfseries\color{white}\InstitutionName}\\[4pt]
+  {\sffamily\small\color{fwMint}\DepartmentName}
+\end{center}
+
+\vspace{1.35cm}
+\begin{center}
+  {\sffamily\small\bfseries\color{fwAmber} CONTINUOUS COMPREHENSIVE ASSESSMENT (CCA) --- TEAM PROJECT REPORT}\\[12pt]
+  {\sffamily\Huge\bfseries\color{fwDark} FOODWISE}\\[8pt]
+  {\sffamily\Large\bfseries\color{fwNavy} Demand Forecasting, Student Feedback, and Surplus Food Rescue Platform for College Canteens \& Hostel Messes}\\[10pt]
+  {\sffamily\small\color{gray}\textit{Process Model $\bullet$ Project Plan $\bullet$ Software Design $\bullet$ Repository Workflow $\bullet$ Ethical Considerations}}
+\end{center}
+
+\vspace{0.7cm}
+
+% Assessment Metadata Grid (Matches CCA Header Specification)
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|>{\columncolor{fwMintLight}\sffamily\bfseries\footnotesize}p{3.4cm}|>{\sffamily\footnotesize}p{4.6cm}|>{\columncolor{fwMintLight}\sffamily\bfseries\footnotesize}p{3.2cm}|>{\sffamily\footnotesize}p{4.3cm}|}
+\hline
+Course & \CourseTitle{} (\CourseCode) & Assessment & CCA -- Team Activity \\
+\hline
+Maximum Marks & 20 Marks & CO Mapping & CO1, CO3, CO5 \\
+\hline
+SDG Mapping & SDG 9 (Industry, Innovation \& Infrastructure) \& SDG 12.3 & Academic Period & \AcademicYear{} (\SemesterInfo) \\
+\hline
+Course Instructor & \FacultyName & Submission Date & \SubmissionDate \\
+\hline
+\end{tabular}
+\end{center}
+
+\vspace{0.75cm}
+
+% Team Members & Roles Table
+\begin{center}
+{\sffamily\normalsize\bfseries\color{fwDark} Submitted By (Team Members \& Assigned Roles)}\\[6pt]
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{|C{0.9cm}|L{4.2cm}|L{3.1cm}|L{7.2cm}|}
+\hline
+\rowcolor{fwDark}
+\textcolor{white}{\sffamily\bfseries\footnotesize \#} &
+\textcolor{white}{\sffamily\bfseries\footnotesize Student Name} &
+\textcolor{white}{\sffamily\bfseries\footnotesize Roll No. / PRN} &
+\textcolor{white}{\sffamily\bfseries\footnotesize Primary Project Role} \\
+\hline
+1 & \sffamily\footnotesize\textbf{\MemberOneName} & \sffamily\footnotesize\MemberOneID & \sffamily\footnotesize\MemberOneRole \\
+\hline
+2 & \sffamily\footnotesize\textbf{\MemberTwoName} & \sffamily\footnotesize\MemberTwoID & \sffamily\footnotesize\MemberTwoRole \\
+\hline
+3 & \sffamily\footnotesize\textbf{\MemberThreeName} & \sffamily\footnotesize\MemberThreeID & \sffamily\footnotesize\MemberThreeRole \\
+\hline
+4 & \sffamily\footnotesize\textbf{\MemberFourName} & \sffamily\footnotesize\MemberFourID & \sffamily\footnotesize\MemberFourRole \\
+\hline
+\end{tabular}
+\end{center}
+
+\vspace{0.65cm}
+
+% Live Artifacts & Repository Links Box
+\begin{tcolorbox}[fwbox, title={Verified Project Links \& Submission Artifacts}]
+\sffamily\footnotesize
+\textbf{GitHub Repository (Public):} \href{\GitHubRepoHref}{\texttt{\GitHubRepoURL}}\\
+\textbf{GitHub Issues \& Sprint Milestones:} \href{\GitHubIssuesHref}{\texttt{https://github.com/hrdk6/FoodWise\_hrdk/issues}}\\
+\textbf{Project Board URL (Trello / OpenProject / GitHub Projects):} \href{\ProjectBoardHref}{\texttt{\ProjectBoardURL}}\\
+\textbf{Repository CCA Folders:} \texttt{/requirements}, \texttt{/planning}, \texttt{/diagrams} (editable \texttt{.drawio}), \texttt{/report}, \texttt{/presentation}
+\end{tcolorbox}
+
+\vfill
+\begin{center}
+  {\sffamily\footnotesize\color{gray} Prepared in partial fulfillment of the Continuous Comprehensive Assessment (CCA) for \CourseTitle.}
+\end{center}
+\end{titlepage}
+
+% ==============================================================================
+% 5. EXECUTIVE SUMMARY & FRONT MATTER
+% ==============================================================================
+\pagenumbering{roman}
+\begin{tcolorbox}[fwbox, title={Executive Summary}]
+College canteens and hostel messes operate under high demand uncertainty coupled with an asymmetric cost structure: running out of food causes severe student dissatisfaction ($C_u \gg C_o$), incentivizing habitual over-preparation, financial waste, and unnecessary carbon emissions ($\approx 2.5\text{ kg CO}_2\text{e}$ per kg of cooked food). \textbf{FoodWise} is a full-stack, multi-tenant software system engineered to resolve both sides of campus food waste: (1) telling mess managers \textit{how much of each dish to cook tomorrow} using a leak-free, walk-forward machine learning model zoo with grouped conformal 11-quantile uncertainty intervals, newsvendor cost optimization, and counterfactual plain-language reasons; (2) closing the student feedback loop via an anonymous QR web interface featuring Hinglish-aware NLP, PII scrubbing, and $k$-anonymity protection; and (3) orchestrating time-critical surplus food rescue inside configurable food-safety windows by discovering nearby shelters, community kitchens, and gurdwara langars via OpenStreetMap Overpass, enforcing concurrency-safe portion allocation (\texttt{SELECT ... FOR UPDATE}), and auto-diverting expired batches to animal feed or compost.
+
+This report documents the complete Software Engineering lifecycle of FoodWise across an Agile/Scrum 9-week semester schedule (October 5 -- December 6, 2026), presenting the Software Requirements Specification, Work Breakdown Structure, Gantt schedule, risk register, strictly balanced Data Flow Diagrams (Levels 0, 1, and 2), Data Dictionary, UML Sequence and State Transition models (normal, edge-case, and error flows), layered and deployment architectures, GitHub collaboration evidence, and a 10-area ethical and professional responsibility audit aligned with the ACM/IEEE-CS Software Engineering Code of Ethics and UN SDG 9.
+\end{tcolorbox}
+
+\vspace{0.3cm}
+\tableofcontents
+\newpage
+\listoffigures
+\listoftables
+\newpage
+
+% ==============================================================================
+% 6. MAIN REPORT CHAPTERS (CCA SECTION 10 STRUCTURE)
+% ==============================================================================
+\pagenumbering{arabic}
+
+\input{sections/sec1_2_intro_req}
+\newpage
+\input{sections/sec3_4_process_plan}
+\newpage
+\input{sections/sec5_design}
+\newpage
+\input{sections/sec6_tools_collab}
+\newpage
+\input{sections/sec7_ethics}
+\newpage
+\input{sections/sec8_conclusion}
+
+\end{document}

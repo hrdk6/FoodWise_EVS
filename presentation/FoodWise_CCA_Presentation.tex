@@ -1,0 +1,323 @@
+% ==============================================================================
+% FoodWise — Software Engineering CCA Team Presentation (16:9 Beamer)
+% Compile with: pdflatex FoodWise_CCA_Presentation.tex
+% ==============================================================================
+\documentclass[aspectratio=169,10pt]{beamer}
+
+% ==============================================================================
+% 1. QUICK-EDIT METADATA (MATCHES REPORT COVER PAGE — FILL NAMES AT END)
+% ==============================================================================
+\newcommand{\InstitutionName}{[Enter Your College / University Name]}
+\newcommand{\CourseTitle}{Software Engineering (CCA -- Team Activity)}
+\newcommand{\FacultyName}{[Enter Faculty Name]}
+\newcommand{\PresentationDate}{December 6, 2026}
+
+\newcommand{\MemberOneName}{Hardik Gaonkar}
+\newcommand{\MemberTwoName}{Deepak Kumar}
+\newcommand{\MemberThreeName}{Aman K}
+\newcommand{\MemberFourName}{Prathweesh Dixit}
+
+\newcommand{\GitHubRepoURL}{https://github.com/hrdk6/FoodWise\_hrdk}
+\newcommand{\ProjectBoardURL}{https://github.com/users/hrdk6/projects/1}
+
+% ==============================================================================
+% 2. THEME, COLORS & PACKAGES
+% ==============================================================================
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{colortbl}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,arrows.meta,positioning,fit,calc,backgrounds}
+
+\definecolor{fwDark}{HTML}{1B4332}
+\definecolor{fwSage}{HTML}{2D6A4F}
+\definecolor{fwMint}{HTML}{D8F3DC}
+\definecolor{fwMintLight}{HTML}{F0FAF2}
+\definecolor{fwNavy}{HTML}{1E3A5F}
+\definecolor{fwBlueTint}{HTML}{EBF3FA}
+\definecolor{fwAmber}{HTML}{B45309}
+\definecolor{fwAmberTint}{HTML}{FEF3C7}
+\definecolor{fwCrimson}{HTML}{991B1B}
+\definecolor{fwRoseTint}{HTML}{FEE2E2}
+\definecolor{fwPurple}{HTML}{5B21B6}
+\definecolor{fwPurpleTint}{HTML}{EDE9FE}
+\definecolor{fwSlateBg}{HTML}{F8FAFC}
+\definecolor{fwCharcoal}{HTML}{1F2937}
+
+\usetheme{Madrid}
+\usecolortheme{default}
+\setbeamercolor{palette primary}{bg=fwDark,fg=white}
+\setbeamercolor{palette secondary}{bg=fwNavy,fg=white}
+\setbeamercolor{palette tertiary}{bg=fwSage,fg=white}
+\setbeamercolor{structure}{fg=fwDark}
+\setbeamercolor{frametitle}{bg=fwDark,fg=white}
+\setbeamercolor{title}{bg=fwDark,fg=white}
+\setbeamercolor{block title}{bg=fwDark,fg=white}
+\setbeamercolor{block body}{bg=fwMintLight,fg=fwCharcoal}
+\setbeamercolor{block title alerted}{bg=fwCrimson,fg=white}
+\setbeamercolor{block body alerted}{bg=fwRoseTint!60,fg=fwCharcoal}
+\setbeamercolor{block title example}{bg=fwNavy,fg=white}
+\setbeamercolor{block body example}{bg=fwBlueTint,fg=fwCharcoal}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}[circle]
+\setbeamertemplate{footline}{
+  \leavevmode%
+  \hbox{%
+    \begin{beamercolorbox}[wd=.42\paperwidth,ht=2.25ex,dp=1ex,leftskip=1em]{palette primary}%
+      \usebeamerfont{author in head/foot}\textbf{FoodWise} --- Software Engineering CCA
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.42\paperwidth,ht=2.25ex,dp=1ex,center]{palette secondary}%
+      \usebeamerfont{title in head/foot}CO1, CO3, CO5 \textbar{} UN SDG 9 \& SDG 12.3
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.16\paperwidth,ht=2.25ex,dp=1ex,right,rightskip=1em]{palette tertiary}%
+      \usebeamerfont{date in head/foot}\insertframenumber{} / \inserttotalframenumber
+    \end{beamercolorbox}%
+  }\vskip0pt%
+}
+
+\title[\textbf{FoodWise} --- SE CCA]{\textbf{FOODWISE}\\{\large Demand Forecasting, Student Feedback \& Surplus Food Rescue for College Canteens}}
+\subtitle{Software Engineering CCA Team Presentation (20 Marks \textbar{} CO1, CO3, CO5 \textbar{} SDG 9)}
+\author{\MemberOneName \quad$\bullet$\quad \MemberTwoName \quad$\bullet$\quad \MemberThreeName \quad$\bullet$\quad \MemberFourName}
+\institute{\InstitutionName \\ {\scriptsize Course Instructor: \FacultyName \quad\textbar\quad Repo: \texttt{\GitHubRepoURL}}}
+\date{\PresentationDate}
+
+\begin{document}
+
+% --- SLIDE 1: TITLE ---
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+
+% --- SLIDE 2: PROBLEM & OBJECTIVES ---
+\begin{frame}{1. Problem Statement, Objectives \& SDG Alignment}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \begin{alertblock}{The Campus Food Waste Dilemma}
+        \begin{itemize}\setlength\itemsep{4pt}
+          \item College messes cook for 500--2,000+ diners daily using static headcounts and guesswork.
+          \item \textbf{Asymmetric cost ($C_u \gg C_o$):} Running out triggers immediate student anger, so cooks habitually over-prepare.
+          \item Over-preparation wastes money and emits $\approx 2.5\text{ kg CO}_2\text{e}$ per kg of cooked food.
+          \item Sudden disruptions leave safe edible surplus with no fast, food-safety-compliant rescue channel.
+        \end{itemize}
+      \end{alertblock}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \begin{block}{FoodWise Core Objectives}
+        \begin{enumerate}\setlength\itemsep{3pt}
+          \item \textbf{Probabilistic Prep Plans:} 11-quantile conformal forecasts + newsvendor $q^* = F^{-1}\!\left(\frac{C_u}{C_u+C_o}\right)$ + plain reasons.
+          \item \textbf{Student Feedback Loop:} Anonymous QR ratings, Hinglish NLP \& RSVPs.
+          \item \textbf{Safe Surplus Rescue:} P95 gate, safety windows, OSM discovery \& atomic claims.
+          \item \textbf{Multi-Tenant Integrity:} Postgres 17 \texttt{FORCE RLS} + offline EN/HI Kitchen PWA.
+        \end{enumerate}
+      \end{block}
+      \vspace{2pt}
+      {\scriptsize\color{fwDark}\textbf{SDG Mapping:} UN SDG 9 (Resilient Infrastructure) \& SDG 12.3 (Food Waste).}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% --- SLIDE 3: STAKEHOLDERS & SCOPE ---
+\begin{frame}{2. Stakeholders, Scope \& Key Requirements}
+  \begin{columns}[T]
+    \begin{column}{0.54\textwidth}
+      \scriptsize
+      \renewcommand{\arraystretch}{1.25}
+      \begin{tabularx}{\textwidth}{L{2.5cm} X}
+        \toprule
+        \rowcolor{fwDark} \textcolor{white}{\textbf{Stakeholder}} & \textcolor{white}{\textbf{Primary Interface \& Goal}} \\
+        \midrule
+        \textbf{Mess Managers} & Web portal: prep plans, overrides, rescues, PDF/CSV impact \\
+        \rowcolor{fwSlateBg} \textbf{Kitchen Cooks} & Offline EN/HI PWA: 3-input logs, dish photos, live stock \\
+        \textbf{Students} & Zero-login QR page: ratings, comments, RSVPs, weekly votes \\
+        \rowcolor{fwSlateBg} \textbf{Shelters / NGOs} & Phone/WhatsApp alerts from OSM (zero portal sign-up) \\
+        \textbf{Platform Admin} & Dedicated \texttt{/admin} console: ML/API/DB aggregates only \\
+        \bottomrule
+      \end{tabularx}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \begin{exampleblock}{Scope Boundaries}
+        \footnotesize
+        \textbf{In Scope:} Multi-tenant web/PWA, CSV import, walk-forward ML zoo, student QR + $k$-anonymity, safety-gated OSM rescue, 129 automated tests.\\[4pt]
+        \textbf{Non-Goals:} POS billing, operating delivery vehicles, legally certifying food safety (officer sign-off required), native app binaries.
+      \end{exampleblock}
+      \begin{block}{Key NFR Targets}
+        \scriptsize
+        p95 Read $< 400\text{ ms}$ $\bullet$ 100\% Offline Kitchen Log $\bullet$ \texttt{FORCE RLS} (23 tables) $\bullet$ $k=5$ Anonymity $\bullet$ Zero Over-Allocation
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% --- SLIDE 4: PROCESS MODEL SELECTION ---
+\begin{frame}{3. Selected Process Model: Agile / Scrum (Iterative \& Incremental)}
+  \begin{columns}[T]
+    \begin{column}{0.56\textwidth}
+      \scriptsize
+      \renewcommand{\arraystretch}{1.22}
+      \begin{tabularx}{\textwidth}{L{2.1cm} L{2.0cm} X}
+        \toprule
+        \rowcolor{fwNavy} \textcolor{white}{\textbf{Model}} & \textcolor{white}{\textbf{Verdict}} & \textcolor{white}{\textbf{Fit Analysis for FoodWise}} \\
+        \midrule
+        Waterfall & Rejected & Freezes specs upfront; unsuitable for ML backtests or UX pivots. \\
+        \rowcolor{fwSlateBg} Prototyping & Partial & Good UI exploration, weak for RLS/concurrency verification. \\
+        Spiral & Too Heavy & Excessive risk-ceremony overhead for a 4-student 9-week team. \\
+        \rowcolor{fwMintLight} \textbf{Agile / Scrum} & \textbf{Selected} & \textbf{2-week increments validated on digital twin + automated pytest.} \\
+        \bottomrule
+      \end{tabularx}
+    \end{column}
+    \begin{column}{0.41\textwidth}
+      \begin{block}{Real Git Evidence of Agile Pivots}
+        \scriptsize
+        \begin{itemize}\setlength\itemsep{3pt}
+          \item \textbf{Node + Python $\rightarrow$ Unified FastAPI:} Eliminated train/serve feature skew.
+          \item \textbf{MongoDB + Redis $\rightarrow$ PostgreSQL 17:} Unified RLS, \texttt{FOR UPDATE}, \texttt{SKIP LOCKED}, \texttt{earthdistance}.
+          \item \textbf{NGO Portal $\rightarrow$ OSM Overpass:} Zero onboarding friction for shelters.
+          \item \textbf{Model Zoo Tuning (\texttt{f64ef28}, \texttt{d1491f7}):} Trimmed slow models, kept Ridge based on backtest evidence.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% --- SLIDE 5: PROCESS MODEL DIAGRAM ---
+\begin{frame}{4. Agile / Scrum Cycle \& 5-Sprint FoodWise Roadmap}
+  \centering
+  \resizebox{!}{0.76\textheight}{\input{../report/figures/fig_process_model}}
+\end{frame}
+
+% --- SLIDE 6: WBS & RISK SUMMARY ---
+\begin{frame}{5. Work Breakdown Structure (198 Hrs) \& Top Project Risks}
+  \centering
+  \resizebox{0.92\textwidth}{!}{\input{../report/figures/fig_wbs}}\\[4pt]
+  {\scriptsize\color{fwNavy}\textbf{Key Mitigated Risks:} Train/serve skew (shared \texttt{features.py}) $\bullet$ Censored demand bias (sold-out imputation) $\bullet$ Overpass outage (3-day cache + manual entry) $\bullet$ Concurrent over-allocation (\texttt{FOR UPDATE} lock) $\bullet$ Cross-tenant leak (\texttt{FORCE RLS}).}
+\end{frame}
+
+% --- SLIDE 7: 9-WEEK GANTT CHART ---
+\begin{frame}{6. Project Schedule: 9-Week Semester Gantt Chart (Oct 5 -- Dec 6)}
+  \centering
+  \resizebox{!}{0.77\textheight}{\input{../report/figures/fig_gantt}}
+\end{frame}
+
+% --- SLIDE 8: DFD LEVEL 0 ---
+\begin{frame}{7. Software Design: DFD Level 0 (Context Diagram)}
+  \centering
+  \resizebox{0.84\textwidth}{!}{\input{../report/figures/fig_dfd_l0}}
+\end{frame}
+
+% --- SLIDE 9: DFD LEVEL 1 ---
+\begin{frame}{8. Software Design: DFD Level 1 (System Decomposition)}
+  \centering
+  \resizebox{0.94\textwidth}{!}{\input{../report/figures/fig_dfd_l1}}
+\end{frame}
+
+% --- SLIDE 10: DFD LEVEL 2 (RESCUE) ---
+\begin{frame}{9. Software Design: DFD Level 2 --- Process 5.0 (Surplus Rescue)}
+  \centering
+  \resizebox{0.91\textwidth}{!}{\input{../report/figures/fig_dfd_l2_rescue}}\\[4pt]
+  {\scriptsize\color{fwDark}\textbf{Balancing Verified:} All Level 0/1 flows for Mess Staff, OSM Overpass, and Stores D2/D5/D6 map 1-to-1 into Sub-Processes 5.1--5.5. Editable \texttt{.drawio} versions live in \texttt{/diagrams/}.}
+\end{frame}
+
+% --- SLIDE 11: UML SEQUENCE DIAGRAM ---
+\begin{frame}{10. Transaction / UML Sequence: Surplus Rescue (Normal + Alt/Error)}
+  \centering
+  \resizebox{0.91\textwidth}{0.80\textheight}{\input{../report/figures/fig_sequence_rescue}}
+\end{frame}
+
+% --- SLIDE 12: STATE TRANSITION WALKTHROUGH ---
+\begin{frame}{11. Key State Transitions: \texttt{SurplusIncident} State Machine}
+  \centering
+  \resizebox{0.90\textwidth}{!}{\input{../report/figures/fig_state_rescue}}\\[4pt]
+  {\scriptsize\color{fwCrimson}\textbf{Live Demo Highlight:} Explain \texttt{detected -> open -> arranged -> closed}, concurrent \texttt{409 Conflict} row lock, \texttt{fell\_through} rollback to \texttt{open}, and worker expiry switching \texttt{route: people -> divert}.}
+\end{frame}
+
+% --- SLIDE 13: LAYERED ARCHITECTURE ---
+\begin{frame}{12. System Architecture \& Technology Stack}
+  \centering
+  \resizebox{0.94\textwidth}{!}{\input{../report/figures/fig_architecture}}
+\end{frame}
+
+% --- SLIDE 14: DEPLOYMENT & SCALABILITY ---
+\begin{frame}{13. Deployment Topology \& Scalability Bottlenecks}
+  \centering
+  \resizebox{0.95\textwidth}{!}{\input{../report/figures/fig_deployment}}
+  \vspace{4pt}
+  \begin{block}{Identified Bottlenecks \& Scaling Remedies}
+    \scriptsize
+    (1) Single PG17 node $\rightarrow$ PgBouncer + read replicas; \quad
+    (2) Weekly ML retrain CPU spikes $\rightarrow$ horizontal \texttt{SKIP LOCKED} worker pool; \quad
+    (3) Local \texttt{/data/storage} volume $\rightarrow$ S3/GCS adapter; \quad
+    (4) SSE fan-out $\rightarrow$ multi-worker + Redis Pub/Sub; \quad
+    (5) Overpass rate limits $\rightarrow$ 3-day cache warming.
+  \end{block}
+\end{frame}
+
+% --- SLIDE 15: GITHUB & KANBAN COLLABORATION ---
+\begin{frame}{14. Repository Workflow, Commits \& Live GitHub Projects Board}
+  \centering
+  \includegraphics[width=0.90\textwidth, height=0.66\textheight, keepaspectratio]{../report/figures/board_screenshot.png}\\[4pt]
+  {\scriptsize\textbf{Public Board:} \texttt{\ProjectBoardURL} (Kanban, Table \& Roadmap views) \quad|\quad \textbf{Repo:} \texttt{\GitHubRepoURL} (PR \#1 \& \#18, M1--M5, Issues \#2--\#15).}
+\end{frame}
+
+% --- SLIDE 16: ETHICAL & PROFESSIONAL CONSIDERATIONS ---
+\begin{frame}{15. Ethical \& Professional Considerations (ACM/IEEE Code)}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \begin{block}{Privacy, Security \& Inclusion}
+        \scriptsize
+        \begin{itemize}\setlength\itemsep{3pt}
+          \item \textbf{Student Privacy:} Zero login, salted HMAC \texttt{device\_hash}, regex PII scrubbing, 90-day expiry, $k=5$ anonymity floor.
+          \item \textbf{Location \& Media Privacy:} 1 km Overpass coordinate rounding; Pillow EXIF/GPS stripping on kitchen uploads.
+          \item \textbf{OWASP \& Multi-Tenancy:} Argon2id, rotating JWTs with reuse detection, \texttt{FORCE RLS} (23 tables), append-only \texttt{audit\_logs}.
+          \item \textbf{Fairness \& Accessibility:} Sold-out demand imputation (prevents under-serving); bilingual EN/HI offline PWA.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{alertblock}{Safety, Licensing \& Honesty}
+        \scriptsize
+        \begin{itemize}\setlength\itemsep{3pt}
+          \item \textbf{Food Safety First:} Category/storage windows ($\ge 45\text{ min}$ left), automatic \texttt{people -> divert} expiry, mandatory FSSAI officer review before live pilot.
+          \item \textbf{IP \& Open Licences:} Wikimedia Commons photographer + CC licence stored per dish; OpenStreetMap ODbL attribution.
+          \item \textbf{Honest Uncertainty:} Full 11-quantile conformal ranges + counterfactuals; running digital-twin simulation (no fabricated metrics); documented known gaps.
+        \end{itemize}
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% --- SLIDE 17: CONCLUSION & LIVE DEMO ---
+\begin{frame}{16. Verification Summary, Team Participation \& Live Demo}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \begin{block}{Quality Assurance Highlights}
+        \footnotesize
+        \begin{itemize}\setlength\itemsep{4pt}
+          \item \textbf{129 Automated Pytest Cases:} Newsvendor, safety gate, ML temporal leakage guard, cross-tenant RLS 404s, concurrent donation race test, EXIF stripping.
+          \item \textbf{Strict Type Safety:} OpenAPI-generated TypeScript client (\texttt{npx tsc -b}).
+          \item \textbf{Complete SE Artifacts:} LaTeX PDF Report, 7 editable \texttt{.drawio} diagrams, GitHub Issues/Milestones \& Beamer Deck.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \begin{exampleblock}{Live Browser Demo Agenda}
+        \footnotesize
+        \begin{enumerate}\setlength\itemsep{3pt}
+          \item GitHub Repo, README, PR \#1 \& Commit Log
+          \item GitHub Issues/Milestones \& Kanban Board
+          \item Editable \texttt{.drawio} DFD \& Statechart
+          \item Optional: FoodWise Digital Twin (\textit{Sahyadri}) Prep Plan \& Rescue Flow
+        \end{enumerate}
+      \end{exampleblock}
+      \vspace{4pt}
+      \centering{\large\bfseries\color{fwDark} Thank You! Questions \& Viva}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\end{document}

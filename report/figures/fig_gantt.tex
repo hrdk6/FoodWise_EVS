@@ -1,0 +1,88 @@
+% Figure 3: 9-Week Semester Gantt Chart (Oct 5 -- Dec 6, 2026) — Polished
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[font=\sffamily\scriptsize]
+  \def\xoff{6.3}
+  \def\ww{1.15}
+  \def\rh{0.48}
+
+  % Sprint header bands
+  \fill[fwPurpleTint] ({\xoff + 0*\ww}, 0.55) rectangle ({\xoff + 1.5*\ww}, 1.05);
+  \fill[fwBlueTint]   ({\xoff + 1.5*\ww}, 0.55) rectangle ({\xoff + 3.0*\ww}, 1.05);
+  \fill[fwMint]       ({\xoff + 3.0*\ww}, 0.55) rectangle ({\xoff + 5.0*\ww}, 1.05);
+  \fill[fwAmberTint]  ({\xoff + 5.0*\ww}, 0.55) rectangle ({\xoff + 7.0*\ww}, 1.05);
+  \fill[fwRoseTint]   ({\xoff + 7.0*\ww}, 0.55) rectangle ({\xoff + 9.0*\ww}, 1.05);
+
+  \node[font=\sffamily\tiny\bfseries, text=fwPurple]  at ({\xoff + 0.75*\ww}, 0.80) {Sprint 0};
+  \node[font=\sffamily\tiny\bfseries, text=fwNavy]    at ({\xoff + 2.25*\ww}, 0.80) {Sprint 1};
+  \node[font=\sffamily\tiny\bfseries, text=fwDark]    at ({\xoff + 4.00*\ww}, 0.80) {Sprint 2 (ML)};
+  \node[font=\sffamily\tiny\bfseries, text=fwAmber]   at ({\xoff + 6.00*\ww}, 0.80) {Sprint 3 (Ops \& Rescue)};
+  \node[font=\sffamily\tiny\bfseries, text=fwCrimson] at ({\xoff + 8.00*\ww}, 0.80) {Sprint 4 (QA \& CCA)};
+
+  % Table header bar
+  \fill[fwDark] (0, 0) rectangle ({\xoff + 9*\ww}, 0.55);
+  \node[anchor=west, text=white, font=\sffamily\scriptsize\bfseries] at (0.15, 0.275) {WBS Task \& Owner Role};
+
+  \foreach \w/\lbl in {0/{W1\\Oct 5}, 1/{W2\\Oct 12}, 2/{W3\\Oct 19}, 3/{W4\\Oct 26}, 4/{W5\\Nov 2},
+                       5/{W6\\Nov 9}, 6/{W7\\Nov 16}, 7/{W8\\Nov 23}, 8/{W9\\Nov 30}} {
+    \node[text=white, font=\sffamily\tiny\bfseries, align=center] at ({\xoff + \w*\ww + 0.5*\ww}, 0.275) {\lbl};
+  }
+
+  % Alternating row backgrounds and vertical grid lines
+  \foreach \i in {1,...,16} {
+    \ifodd\i
+      \fill[fwSlateBg] (0, {-\i*\rh}) rectangle ({\xoff + 9*\ww}, {-(\i-1)*\rh});
+    \fi
+    \draw[gray!25] (0, {-\i*\rh}) -- ({\xoff + 9*\ww}, {-\i*\rh});
+  }
+  \foreach \w in {0,...,9} {
+    \draw[gray!35, dashed] ({\xoff + \w*\ww}, 0) -- ({\xoff + \w*\ww}, {-16*\rh});
+  }
+  \draw[fwDark, thick] (0, 0) rectangle ({\xoff + 9*\ww}, {-16*\rh});
+
+  % 16 WBS Task Bars
+  \foreach \r/\lbl/\st/\en/\col in {
+    1/{\textbf{1.1} Problem Statement \& Stakeholders (M1)}/0.00/0.60/fwPurple,
+    2/{\textbf{1.2} SRS: FR, NFR \& Scope (M2)}/0.30/1.10/fwPurple,
+    3/{\textbf{1.3} Process Model \& Sprint Charter (M1)}/0.60/1.15/fwPurple,
+    4/{\textbf{2.1} Postgres 17 Schema \& FORCE RLS (M1)}/1.00/1.90/fwNavy,
+    5/{\textbf{2.2} Auth: Argon2id, JWT \& Audit Log (M1)}/1.30/2.30/fwNavy,
+    6/{\textbf{2.3} React 19 Shell, OpenAPI \& PR \#1 (M2)}/1.15/2.85/fwNavy,
+    7/{\textbf{3.1} CSV \& Excel Importer, Data Quality (M1)}/2.85/3.70/fwSage,
+    8/{\textbf{3.2} Features, Censoring \& Model Zoo (M1)}/3.10/4.35/fwSage,
+    9/{\textbf{3.3} Conformal, Newsvendor \& Reasons (M1)}/3.85/4.95/fwSage,
+    10/{\textbf{4.1} Offline Kitchen PWA \& Live Stock (M2)}/5.00/6.10/fwAmber,
+    11/{\textbf{4.2} Student QR, Hinglish NLP \& $k$-Anon (M3)}/5.15/6.30/fwAmber,
+    12/{\textbf{4.3} Safety Gate, OSM \& Atomic Claim (M1)}/5.45/6.95/fwAmber,
+    13/{\textbf{5.1} 129 Pytest Suites, TSC \& Docker (M3)}/7.00/7.90/fwCrimson,
+    14/{\textbf{5.2} DFD L0--L2, UML \& Architecture (M2)}/7.40/8.40/fwCrimson,
+    15/{\textbf{6.1} Ethics Register \& LaTeX Report (Prathweesh/All)}/8.00/8.80/fwCrimson,
+    16/{\textbf{6.2} PPTX/Beamer Slides \& Rehearsal (Prathweesh/All)}/8.45/8.90/fwCrimson%
+  } {
+    \node[anchor=west, font=\sffamily\tiny] at (0.10, {-(\r-0.5)*\rh}) {\lbl};
+    \fill[\col, rounded corners=2pt] ({\xoff + \st*\ww}, {-(\r-0.18)*\rh}) rectangle ({\xoff + \en*\ww}, {-(\r-0.82)*\rh});
+  }
+
+  % Milestone diamonds (M1--M4 right-labelled, M5 left-labelled inside grid)
+  \foreach \r/\wk/\mlbl in {
+    3/1.18/{M1 (Oct 12)},
+    6/2.95/{M2 (Oct 25)},
+    9/5.00/{M3 (Nov 8)},
+    12/7.00/{M4 (Nov 22)}%
+  } {
+    \node[diamond, draw=fwDark, fill=fwAmberTint, thick, inner sep=1pt, minimum size=0.28cm]
+      at ({\xoff + \wk*\ww}, {-(\r-0.5)*\rh}) {};
+    \node[right=3pt, font=\sffamily\tiny\bfseries, text=fwAmber]
+      at ({\xoff + \wk*\ww}, {-(\r-0.5)*\rh}) {\mlbl};
+  }
+  \node[diamond, draw=fwDark, fill=fwAmberTint, thick, inner sep=1pt, minimum size=0.28cm]
+    at ({\xoff + 8.92*\ww}, {-15.5*\rh}) {};
+  \node[left=4pt, font=\sffamily\tiny\bfseries, text=fwAmber]
+    at ({\xoff + 8.38*\ww}, {-15.5*\rh}) {M5 (Dec 6)};
+
+  % Legend strip
+  \node[anchor=west, font=\sffamily\tiny] at (0, {-16*\rh - 0.35}) {
+    \textbf{Owners:} M1 = Hardik Gaonkar, M2 = Deepak Kumar, M3 = Aman K, Prathweesh Dixit = Plan/Docs/Slides.\quad
+    \textbf{Status:} 14/16 Done; 6.1 Review; 6.2 In Progress.
+  };
+\end{tikzpicture}%
+}

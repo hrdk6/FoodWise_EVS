@@ -1,0 +1,100 @@
+% Figure 12: Project Management Kanban Board Snapshot (Polished Spacing)
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\sffamily\tiny,
+  col/.style={draw=fwDark!40, fill=fwSlateBg, rounded corners=5pt, thick},
+  hdr/.style={fill=fwDark, text=white, rounded corners=3pt, font=\sffamily\scriptsize\bfseries,
+              minimum width=3.0cm, minimum height=0.55cm, align=center},
+  card/.style={draw=fwNavy!50, fill=white, rounded corners=3pt, align=left,
+               text width=2.72cm, inner sep=4pt},
+  donecard/.style={draw=fwSage!70, fill=fwMint!55, rounded corners=3pt, align=left,
+                   text width=2.72cm, inner sep=3.5pt}
+]
+
+\foreach \x/\title/\colhdr in {
+  0.0/Backlog/fwCharcoal!70,
+  3.35/To Do/fwNavy,
+  6.70/In Progress/fwAmber!90!black,
+  10.05/Review/fwPurple,
+  13.40/Done (Verified)/fwDark%
+} {
+  \draw[col] (\x, 0.35) rectangle (\x + 3.15, -7.45);
+  \node[hdr, fill=\colhdr, anchor=north west] at (\x + 0.075, 0.25) {\title};
+}
+
+% Column 1: Backlog (Stretch Goals)
+\node[card, anchor=north west] at (0.14, -0.55) {
+  \textbf{Stretch: OIDC College SSO}\\
+  {\color{gray}Priority: Low \textbar{} Post-CCA}\\
+  Institutional identity login
+};
+\node[card, anchor=north west] at (0.14, -2.15) {
+  \textbf{Stretch: S3 Storage Adapter}\\
+  {\color{gray}Priority: Low \textbar{} Cloud Scale}\\
+  Replace local disk volume
+};
+\node[card, anchor=north west] at (0.14, -3.75) {
+  \textbf{Stretch: E2E Playwright}\\
+  {\color{gray}Priority: Med \textbar{} Phone Width}\\
+  Automated browser flow tests
+};
+
+% Column 2: To Do
+\node[card, anchor=north west] at (3.49, -0.55) {
+  \textbf{Final Name \& Board URL Fill}\\
+  {\color{fwNavy}\textbf{M5} \textbar{} Due: Dec 6}\\
+  Update cover metadata macros \& recompile PDF
+};
+\node[card, anchor=north west] at (3.49, -2.25) {
+  \textbf{Team Dry-Run Q\&A}\\
+  {\color{fwNavy}\textbf{M5} \textbar{} Due: Dec 6}\\
+  10-min rehearsal covering all 8 Section 7 demo items
+};
+
+% Column 3: In Progress
+\node[card, draw=fwAmber!90!black, fill=fwAmberTint!50, anchor=north west] at (6.84, -0.55) {
+  \textbf{\#15 [FW-14] Slides \& Demo}\\
+  {\color{fwAmber!80!black}\textbf{M5} \textbar{} High \textbar{} All Members}\\
+  Beamer presentation slides + live walkthrough script
+};
+
+% Column 4: Review
+\node[card, draw=fwPurple, fill=fwPurpleTint!50, anchor=north west] at (10.19, -0.55) {
+  \textbf{\#15 [FW-14] Final CCA Report}\\
+  {\color{fwPurple}\textbf{M5} \textbar{} High \textbar{} All Members}\\
+  Peer review of Ch.1--8, DFD balancing \& Ethical Matrix
+};
+\node[card, draw=fwPurple, fill=fwPurpleTint!50, anchor=north west] at (10.19, -2.35) {
+  \textbf{Board Public Access Check}\\
+  {\color{fwPurple}\textbf{M5} \textbar{} Med \textbar{} Lead}\\
+  Verify instructor read access on GitHub \& Board URL
+};
+
+% Column 5: Done (Closed GitHub Issues & PR — generous spacing, zero overlap!)
+\node[donecard, anchor=north west] at (13.54, -0.50) {
+  \textbf{\#2--\#3 [FW-01..02] SRS \& Agile}\\
+  {\color{fwDark}M1 Done \textbar{} \ttfamily a102890}
+};
+\node[donecard, anchor=north west] at (13.54, -1.62) {
+  \textbf{\#4--\#6 [FW-03..05] RLS, Auth, UI}\\
+  {\color{fwDark}M2 Done \textbar{} \ttfamily ae095b7, PR \#1}
+};
+\node[donecard, anchor=north west] at (13.54, -2.74) {
+  \textbf{\#7--\#9 [FW-06..08] ML Zoo}\\
+  {\color{fwDark}M3 Done \textbar{} \ttfamily f64ef28, d1491f7}
+};
+\node[donecard, anchor=north west] at (13.54, -3.86) {
+  \textbf{\#10--\#12 [FW-09..11] Rescue}\\
+  {\color{fwDark}M4 Done \textbar{} Safety, OSM, SSE}
+};
+\node[donecard, anchor=north west] at (13.54, -5.00) {
+  \textbf{\#14 [FW-12] 129 Pytest/Docker}\\
+  {\color{fwDark}M5 Done \textbar{} \ttfamily d78d942}
+};
+\node[donecard, anchor=north west] at (13.54, -6.12) {
+  \textbf{\#13 [FW-13] DFD/UML/Arch}\\
+  {\color{fwDark}M5 Done \textbar{} 7 {\ttfamily .drawio} + TikZ}
+};
+
+\end{tikzpicture}%
+}

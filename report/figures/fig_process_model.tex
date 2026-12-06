@@ -1,0 +1,90 @@
+% Figure 1: Agile / Scrum Process Model & FoodWise 5-Sprint Roadmap (Polished)
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\sffamily\footnotesize,
+  >=Stealth,
+  sprint/.style={draw=fwDark, fill=fwMint, rounded corners=5pt, thick, align=center,
+                 minimum width=2.85cm, minimum height=1.85cm, text width=2.65cm},
+  phase/.style={draw=fwNavy, fill=fwBlueTint, rounded corners=4pt, thick, align=center,
+                minimum width=2.45cm, minimum height=1.55cm, text width=2.28cm},
+  milestone/.style={diamond, draw=fwAmber, fill=fwAmberTint, thick, inner sep=1.5pt,
+                    font=\sffamily\scriptsize\bfseries, minimum size=0.65cm},
+  arr/.style={->, thick, draw=fwDark},
+  looparr/.style={->, thick, draw=fwNavy, rounded corners=6pt}
+]
+
+% Top Banner: Scrum Sprint Inner Cycle (generous top/bottom padding)
+\node[draw=fwNavy!60, fill=fwSlateBg, rounded corners=8pt, dashed, thick,
+      minimum width=16.5cm, minimum height=4.15cm, anchor=north west] (cyclebox) at (0, 4.35) {};
+\node[anchor=north west, font=\sffamily\small\bfseries, text=fwNavy] at (0.3, 4.18)
+  {Agile / Scrum Iterative Sprint Cycle (1--2 Week Cadence)};
+
+\node[phase] (pb)  at (1.65, 2.45) {\textbf{1. Product Backlog}\\Prioritized User Stories\\(FR-01 to FR-18)};
+\node[phase] (sp)  at (4.85, 2.45) {\textbf{2. Sprint Planning}\\Task Breakdown,\\Effort \& GitHub Issues};
+\node[phase] (dev) at (8.05, 2.45) {\textbf{3. Build \& Integrate}\\Feature Branches, PRs,\\Pytest \& Typecheck};
+\node[phase] (rev) at (11.25, 2.45) {\textbf{4. Sprint Review}\\Digital-Twin Demo \&\\Backtest Metrics};
+\node[phase] (ret) at (14.45, 2.45) {\textbf{5. Retrospective}\\Design Pivot \&\\Backlog Refinement};
+
+\draw[looparr] (pb) -- (sp);
+\draw[looparr] (sp) -- (dev);
+\draw[looparr] (dev) -- (rev);
+\draw[looparr] (rev) -- (ret);
+\draw[looparr] (ret.south) -- ++(0,-0.55) -| node[pos=0.25, below=2pt, font=\sffamily\scriptsize\itshape, text=fwNavy]
+  {Continuous Feedback Loop (e.g., Node+Py $\rightarrow$ Unified FastAPI; Partner Portal $\rightarrow$ OSM Discovery; Trimmed Model Zoo)} (pb.south);
+
+% Bottom Track: FoodWise 5 Concrete Sprints (clean vertical separation)
+\node[anchor=north west, font=\sffamily\small\bfseries, text=fwDark] at (0.1, -0.15)
+  {FoodWise 9-Week Incremental Delivery Sprints (Semester Timeline: Oct 5 -- Dec 6, 2026)};
+
+\node[sprint] (s0) at (1.55, -1.85) {
+  \textbf{Sprint 0 (Wk 1--2)}\\[2pt]
+  Scope, Stakeholders,\\SRS \& Initial Design\\
+  {\scriptsize\ttfamily commit a102890}
+};
+\node[sprint] (s1) at (4.90, -1.85) {
+  \textbf{Sprint 1 (Wk 2--4)}\\[2pt]
+  Postgres 17 RLS,\\Auth, React Shell\\
+  {\scriptsize\ttfamily ae095b7, PR \#1}
+};
+\node[sprint] (s2) at (8.25, -1.85) {
+  \textbf{Sprint 2 (Wk 4--6)}\\[2pt]
+  ML Model Zoo,\\Conformal \& Prep Plan\\
+  {\scriptsize\ttfamily f64ef28, d1491f7}
+};
+\node[sprint] (s3) at (11.60, -1.85) {
+  \textbf{Sprint 3 (Wk 6--7)}\\[2pt]
+  Surplus Rescue, OSM,\\Student QR \& PWA\\
+  {\scriptsize\ttfamily safety/state/SSE}
+};
+\node[sprint] (s4) at (14.95, -1.85) {
+  \textbf{Sprint 4 (Wk 8--9)}\\[2pt]
+  129 Tests, Ethics,\\Design Models \& Demo\\
+  {\scriptsize\ttfamily d78d942, CCA PDF}
+};
+
+\draw[arr] (s0) -- (s1);
+\draw[arr] (s1) -- (s2);
+\draw[arr] (s2) -- (s3);
+\draw[arr] (s3) -- (s4);
+
+% Milestones below transitions
+\node[milestone] (m1) at (3.22, -3.45) {M1};
+\node[milestone] (m2) at (6.57, -3.45) {M2};
+\node[milestone] (m3) at (9.92, -3.45) {M3};
+\node[milestone] (m4) at (13.27, -3.45) {M4};
+\node[milestone] (m5) at (15.85, -3.45) {M5};
+
+\node[below=2pt of m1, font=\sffamily\scriptsize, align=center] {Oct 12\\SRS Freeze};
+\node[below=2pt of m2, font=\sffamily\scriptsize, align=center] {Oct 25\\Core RLS};
+\node[below=2pt of m3, font=\sffamily\scriptsize, align=center] {Nov 08\\ML Zoo};
+\node[below=2pt of m4, font=\sffamily\scriptsize, align=center] {Nov 22\\Rescue/PWA};
+\node[below=2pt of m5, font=\sffamily\scriptsize, align=center] {Dec 06\\Final CCA};
+
+\draw[dashed, fwAmber, thick] (s0.south east) -- (m1.north);
+\draw[dashed, fwAmber, thick] (s1.south east) -- (m2.north);
+\draw[dashed, fwAmber, thick] (s2.south east) -- (m3.north);
+\draw[dashed, fwAmber, thick] (s3.south east) -- (m4.north);
+\draw[dashed, fwAmber, thick] (s4.south east) -- (m5.north);
+
+\end{tikzpicture}%
+}

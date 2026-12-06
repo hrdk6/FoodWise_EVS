@@ -1,0 +1,84 @@
+% Figure 10: Layered System Architecture Diagram (Zero-Crossing Gutter Routing)
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  >=Stealth,
+  layer/.style={draw=fwDark!50, fill=fwSlateBg, rounded corners=6pt, dashed, thick},
+  client/.style={draw=fwNavy, fill=fwBlueTint, rounded corners=4pt, thick, align=center,
+                 minimum width=3.1cm, minimum height=1.02cm, text width=2.9cm},
+  edge/.style={draw=fwPurple, fill=fwPurpleTint, rounded corners=4pt, thick, align=center,
+               minimum width=2.2cm, minimum height=2.55cm, text width=2.0cm},
+  app/.style={draw=fwDark, fill=fwMint, rounded corners=4pt, thick, align=center,
+              minimum width=4.35cm, minimum height=1.08cm, text width=4.15cm},
+  wrk/.style={draw=fwPurple, fill=fwPurpleTint, rounded corners=4pt, thick, align=center,
+              minimum width=4.35cm, minimum height=1.08cm, text width=4.15cm},
+  data/.style={draw=fwAmber!85!black, fill=fwAmberTint, rounded corners=4pt, thick, align=center,
+               minimum width=3.45cm, minimum height=1.65cm, text width=3.25cm},
+  ext/.style={draw=fwCrimson, fill=fwRoseTint, rounded corners=4pt, thick, align=center,
+              minimum width=3.45cm, minimum height=0.96cm, text width=3.25cm},
+  arr/.style={->, thick, draw=fwCharcoal},
+  lbl/.style={font=\sffamily\tiny, fill=white, inner sep=1pt}
+]
+
+% Layer backgrounds (generous top header clearance & wide vertical gutter at x=11.05..12.45!)
+\draw[layer] (-0.3, 0.45) rectangle (3.3, -6.55);
+\node[anchor=north west, font=\sffamily\scriptsize\bfseries, text=fwNavy] at (-0.12, 0.30) {1. Presentation Layer};
+
+\draw[layer] (3.65, -0.85) rectangle (6.25, -5.35);
+\node[anchor=north west, font=\sffamily\scriptsize\bfseries, text=fwPurple] at (3.80, -1.00) {2. Edge Proxy};
+
+\draw[layer] (6.60, 0.45) rectangle (11.25, -6.55);
+\node[anchor=north west, font=\sffamily\scriptsize\bfseries, text=fwDark] at (6.75, 0.30) {3. Application, Domain \& ML Layer};
+
+\draw[layer] (12.55, 0.45) rectangle (16.45, -3.55);
+\node[anchor=north west, font=\sffamily\scriptsize\bfseries, text=fwAmber!80!black] at (12.72, 0.30) {4. Data \& Storage Layer};
+
+\draw[layer] (12.55, -3.85) rectangle (16.45, -7.95);
+\node[anchor=north west, font=\sffamily\scriptsize\bfseries, text=fwCrimson] at (12.72, -4.00) {5. External Services};
+
+% Clients (clear of Layer 1 header)
+\node[client] (c1) at (1.5, -0.95) {\textbf{Organisation Web App}\\{\tiny React 19, Vite 7, TS, Recharts}};
+\node[client] (c2) at (1.5, -2.35) {\textbf{Kitchen Mode PWA}\\{\tiny Offline IndexedDB, EN/HI, SW}};
+\node[client] (c3) at (1.5, -3.75) {\textbf{Student QR Web Page}\\{\tiny Lazy Bundle, Signed Links}};
+\node[client] (c4) at (1.5, -5.15) {\textbf{Engineer Admin Console}\\{\tiny Aggregates Only, Web Vitals}};
+
+% Edge Proxy
+\node[edge] (ngx) at (4.95, -3.15) {\textbf{Nginx}\\{\tiny Port 8080/80}\\[3pt]{\tiny Immutable Assets,\\SPA Routing,\\SSE Proxy\\(\ttfamily buffering off)}};
+
+% Application & ML Layer
+\node[app] (api) at (8.92, -0.95) {\textbf{FastAPI REST + SSE API} {\tiny (Python 3.12)}\\{\tiny 18 Routers, Argon2id/JWT, RBAC, Rate Limit, Prometheus}};
+\node[app] (dom) at (8.92, -2.45) {\textbf{Pure Domain Rules Layer}\\{\tiny Newsvendor, Safety Gate, State Machine, Hinglish NLP}};
+\node[app] (ml)  at (8.92, -3.95) {\textbf{In-Process ML Serving \& Training}\\{\tiny Shared Feature Builder, Model Zoo, Conformal, Reasons}};
+\node[wrk] (wrk) at (8.92, -5.50) {\textbf{Background Worker \& Scheduler}\\{\tiny \ttfamily SKIP LOCKED Queue, Retrain, Expiry, OSM Warm, Twin}};
+
+% Data Storage
+\node[data] (pg)  at (14.50, -1.15) {\textbf{PostgreSQL 17}\\{\tiny \ttfamily FORCE RLS (23 Tables),\\{\ttfamily earthdistance} GiST, Job Queue,\\{\ttfamily LISTEN/NOTIFY}, Audit Trigger}};
+\node[data, minimum height=0.98cm] (obj) at (14.50, -2.85) {\textbf{Artifact Object Storage}\\{\tiny \ttfamily .joblib Models, Dish JPEGs, CSVs}};
+
+% External Services (clear of Layer 5 header)
+\node[ext] (osm) at (14.50, -4.98) {\textbf{OpenStreetMap Overpass}\\{\tiny Nearby Shelters/NGOs (1 km cell)}};
+\node[ext] (wm)  at (14.50, -6.12) {\textbf{Wikimedia Commons API}\\{\tiny CC-Licensed Dish Photos + Credits}};
+\node[ext] (wx)  at (14.50, -7.26) {\textbf{Open-Meteo Weather API}\\{\tiny Campus Temp \& Rain Forecast}};
+
+% Left & Intra-Layer Arrows
+\foreach \c in {c1,c2,c3,c4} {
+  \draw[arr] (\c.east) -- (ngx.west);
+}
+\draw[arr] (ngx.east) -- node[lbl, above, sloped] {REST / SSE} (api.west);
+\draw[arr] (api.south) -- (dom.north);
+\draw[arr] (dom.south) -- (ml.north);
+\draw[arr] (wrk.north) -- node[lbl, right] {Train} (ml.south);
+
+% Gutter-routed Arrows (ZERO box crossings!)
+\draw[arr] ([yshift=7pt]api.east) -- node[lbl, above] {SQL + RLS} ([yshift=12pt]pg.west);
+\draw[<->, thick, draw=fwPurple] ([yshift=-6pt]pg.west) -- node[lbl, below] {\ttfamily LISTEN/NOTIFY} ([yshift=-11pt]api.east);
+\draw[arr] ([yshift=6pt]ml.east) -- ++(0.65,0) |- node[lbl, pos=0.72, above] {Load/Save} (obj.west);
+\draw[arr, draw=fwPurple] ([yshift=10pt]wrk.east) -- ++(0.95,0) |- node[lbl, pos=0.22, rotate=90, above] {\ttfamily SKIP LOCKED} ([yshift=-22pt]pg.west);
+
+% External API Arrows routed via lower gutter
+\draw[arr] ([yshift=-8pt]dom.east) -- ++(0.35,0) |- node[lbl, pos=0.75, above] {Overpass} (osm.west);
+\draw[arr] ([yshift=-2pt]wrk.east) -- ++(0.55,0) |- (wm.west);
+\draw[arr] ([yshift=-10pt]wrk.east) -- ++(0.30,0) |- (wx.west);
+
+\end{tikzpicture}%
+}

@@ -1,0 +1,48 @@
+% ==============================================================================
+% SECTION 7: ETHICAL AND PROFESSIONAL CONSIDERATIONS
+% ==============================================================================
+\section{Ethical and Professional Considerations}
+
+Software systems that predict human consumption, collect student feedback, handle institutional operations, and coordinate the donation of perishable cooked food carry direct privacy, safety, equity, and legal responsibilities. In accordance with Stage~6 and Section~6 of the CCA guidelines, FoodWise embeds ethical safeguards directly into its database schema, domain rules, and operational documentation.
+
+\subsection{Ethical Risk Identification, Impact and Mitigation Register}
+Table~\ref{tab:ethics} addresses all ten ethical, legal, and professional risk domains relevant to FoodWise, citing the exact code-level control implemented for each risk.
+
+\begin{table}[H]
+\centering
+\caption{Ethical, Security, Legal, and Professional Risk-and-Mitigation Matrix}
+\label{tab:ethics}
+\renewcommand{\arraystretch}{1.16}
+\tiny
+\begin{tabularx}{\textwidth}{L{2.25cm} L{3.65cm} L{2.45cm} Y}
+\toprule
+\rowcolor{fwDark}
+\textcolor{white}{\textbf{Ethical Area}} & \textcolor{white}{\textbf{Identified Risk in FoodWise}} & \textcolor{white}{\textbf{Potential Impact}} & \textcolor{white}{\textbf{Implemented Mitigation \& Code Evidence}} \\
+\midrule
+\textbf{1. Privacy \& Consent} & Students scanning dining-hall QR codes could be tracked across meals or deanonymized by comments or low response counts. & Chilling effect on honest feedback; exposure of student phone numbers or emails. & Zero student login required; per-tenant salted HMAC \texttt{hash\_device()} prevents cross-college correlation; regex PII scrubbing in \texttt{domain/textanalysis.py} removes phone/email; 90-day comment expiry; scores hidden below $k=5$ (\texttt{k\_anonymity}). \\
+\rowcolor{fwSlateBg}
+\textbf{2. Location Privacy} & Querying external map APIs with exact staff mobile GPS coordinates reveals staff device locations to third parties. & Unnecessary geolocation surveillance of kitchen personnel. & \texttt{services/places.py:cell()} rounds coordinates to $\sim 1\text{ km}$ (\texttt{round(lat, 2)}) before querying Overpass or caching; coordinates are never persisted against an individual user; kitchen photo uploads strip EXIF/GPS metadata via Pillow. \\
+\textbf{3. Data Protection \& Isolation} & Multi-tenant colleges sharing one PostgreSQL server risk exposing one institution's waste logs or budgets to another. & Institutional breach of confidentiality and reputational harm. & \texttt{FORCE ROW LEVEL SECURITY} enforced across all 23 tenant tables (\texttt{migrations/0002}); fails closed if \texttt{app.tenant\_id} is unset; verified by cross-tenant HTTP 404 tests on every API endpoint. \\
+\rowcolor{fwSlateBg}
+\textbf{4. Software Security (OWASP)} & Credential stuffing, stolen JWT refresh tokens, privilege escalation between org and admin accounts, or secret leaks in Git. & Unauthorized modification of prep plans, deletion of audit records, or mass data exfiltration. & Argon2id password hashing (RFC 9106), HS256 JWTs, rotating refresh tokens with reuse-detection family revocation, brute-force lockout, strictly separated org/admin sign-ins, rate limiting, \texttt{audit\_logs\_no\_update} trigger, zero secrets in Git (\texttt{.env.example}), demo accounts blocked in production. \\
+\textbf{5. Fairness \& Algorithmic Bias} & Sold-out dishes record artificially low ``served'' figures; training blindly on censored data teaches models to under-cook popular meals. & Systemic food shortages hurting late-arriving students (e.g., lab shifts). & \texttt{sold\_out} flag triggers right-censored demand imputation, $0.5\times$ sample weighting, and WAPE exclusion; newsvendor critical ratio ($C_u \gg C_o$) protects diners against under-serving. \\
+\rowcolor{fwSlateBg}
+\textbf{6. Accessibility \& Digital Inclusion} & Hostel kitchen cooks may prefer Hindi, have low connectivity, or work under noisy, time-pressured service conditions. & Exclusion of non-English kitchen staff and abandonment of logging workflows. & Bilingual English/Hindi Kitchen Mode, phone-first 3-input logging, dish photos for at-a-glance recognition, offline-first IndexedDB PWA sync, semantic accessible controls. \\
+\textbf{7. Intellectual Property \& Licensing} & Scraping dish photos or map data without attribution violates copyright and open-data licences. & Legal takedowns and violation of Creative Commons / ODbL obligations. & Wikimedia Commons photos store photographer credit, exact CC licence string, and source URL directly on \texttt{dishes}; OpenStreetMap ODbL attribution displayed on Leaflet maps; all Python/JS packages use permissive MIT/BSD/Apache licences. \\
+\rowcolor{fwSlateBg}
+\textbf{8. Food Safety \& Physical Harm} & Donating perishable cooked food past safe time/temperature limits could cause foodborne illness among vulnerable shelter recipients. & Severe human health harm and institutional legal liability. & Configurable category/storage holding windows (\texttt{domain/safety.py}), mandatory $\ge 45\text{ min}$ remaining margin, scheduled \texttt{surplus\_expiry} job auto-diverting to animal feed/compost (\texttt{route=divert}), explicit \texttt{reviewed=false} flag mandating food-safety officer sign-off against FSSAI guidelines. \\
+\textbf{9. Accuracy \& Honest Uncertainty} & Presenting a single ML number as exact truth misleads managers into blind reliance; fabricating demo metrics deceives stakeholders. & Severe under- or over-cooking; erosion of operational trust. & Displays full 11-quantile conformal range + plain-language counterfactual reasons; cold-start Tier 0 plans explicitly labelled rule-based; demo college (\textit{Sahyadri}) runs a real simulation (no hard-coded metrics) and labels synthetic rescues ``(demo)''. \\
+\rowcolor{fwSlateBg}
+\textbf{10. Transparency \& Accountability} & Silent overrides, unlogged cancellations, or hidden platform failures prevent post-incident accountability. & Inability to audit waste spikes, failed rescues, or model regressions. & Immutable append-only \texttt{audit\_logs} (DB trigger blocks \texttt{UPDATE}/\texttt{DELETE}); mandatory reasons for forecast overrides and rescue cancellations; engineer admin console monitors drift/shortage rates while never exposing tenant PII. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Statement of Professional Responsibilities}
+As student software engineers designing a socio-technical platform operating at the intersection of institutional infrastructure, machine learning, and public food safety, our team commits to the eight principles of the \textbf{ACM/IEEE-CS Software Engineering Code of Ethics and Professional Practice}~\cite{acm_ethics}:
+\begin{itemize}[leftmargin=1.4em, itemsep=2pt]
+  \item \textbf{Public Safety First (Principle 1):} Human health overrides waste reduction. FoodWise never automatically dispatches food or certifies edibility; human staff make every call, and expired batches automatically divert away from human consumption. Before any real campus deployment, the institution's food-safety officer and legal counsel must approve all holding windows under FSSAI regulations.
+  \item \textbf{Honesty About Limitations (Principles 2 \& 3):} We explicitly document every unverified gap (e.g., untested Docker build in CI, missing college OIDC SSO, city-variable OpenStreetMap shelter coverage) in both \texttt{README.md} and Section~8.2 rather than overstating system readiness.
+  \item \textbf{Data Minimization \& Accountability (Principles 4 \& 6):} We collect the minimum data required to forecast dishes and protect student dignity through $k$-anonymity, salted hashing, PII scrubbing, and database-enforced tenant isolation, while maintaining an immutable audit log for institutional accountability.
+  \item \textbf{Respect for Open Knowledge \& Collaboration (Principles 7 \& 8):} All third-party open-source libraries, Creative Commons imagery, and OpenStreetMap civic datasets are properly attributed, and every team member accepts joint professional responsibility for understanding, testing, and transparently explaining all submitted artifacts.
+\end{itemize}

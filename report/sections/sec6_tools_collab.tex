@@ -1,0 +1,98 @@
+% ==============================================================================
+% SECTION 6: TOOLS, REPOSITORY AND TEAM COLLABORATION
+% ==============================================================================
+\section{Tools, Repository and Team Collaboration}
+
+\subsection{GitHub Repository Organization and Version Control Workflow}
+The complete FoodWise source code, automated test suites, and Software Engineering CCA deliverables are hosted publicly on GitHub at \href{\GitHubRepoHref}{\texttt{\GitHubRepoURL}}. In strict alignment with Section~5 of the CCA guidelines, the repository combines production application modules (\texttt{backend/}, \texttt{web/}, \texttt{infra/}) with the five standardized SE documentation directories:
+
+\begin{lstlisting}[caption={FoodWise Repository Directory Layout (\texttt{hrdk6/FoodWise\_hrdk})}, label={lst:repo_tree}]
+FoodWise_hrdk/
+|-- README.md                 # Architecture, setup commands, design pivots, 129-test guide
+|-- docker-compose.yml        # 4-service stack: db (PG17), api, worker, web (Nginx)
+|-- .env.example              # Safe config template (zero secrets committed to Git)
+|-- requirements/             # Stage 1: SRS_and_Stakeholders.md (FR, NFR, scope, non-goals)
+|-- planning/                 # Stage 3/5: WBS_and_Schedule.md, kanban_board.csv, board screenshot
+|-- diagrams/                 # Stage 4: 7 editable diagrams.net (.drawio) design models
+|-- report/                   # Stage 7: FoodWise_CCA_Report.tex, figures/, sections/, PDF
+|-- presentation/             # Stage 7: FoodWise_CCA_Presentation.pptx & .pdf, demo script
+|-- backend/                  # Python 3.12 FastAPI API, domain/, ml/, services/, sim/, 129 tests
+|-- web/                      # React 19 + Vite 7 + TypeScript + Offline PWA + Admin Console
+`-- infra/                    # backend.Dockerfile, web.Dockerfile, nginx.conf, postgres/init.sql
+\end{lstlisting}
+
+\textbf{Branching \& Code Review Practice:} Feature isolation and peer integration were enforced via dedicated branches (\texttt{main}, \texttt{feature/foodwise-hrdk}, \texttt{trim-model-zoo}, and \texttt{feature/cca-deliverables}) and pull-request merging (\textbf{PR \#1:} \textit{``fix(web): isolate Tailwind PostCSS config''}, merged into \texttt{main} via commit \texttt{685cf54}, followed by \textbf{PR \#18} integrating the complete Software Engineering CCA documentation and design artifacts). Sensitive secrets, database dumps, and local virtual environments are excluded via \texttt{.gitignore} and replaced by \texttt{.env.example}.
+
+\subsection{Meaningful Commit History Evidence}
+Table~\ref{tab:git_commits} presents the real, verifiable commit history extracted directly from \texttt{git log} on the repository \nolinkurl{hrdk6/FoodWise_hrdk}, demonstrating continuous iterative progress across requirements, core prototype, frontend fixes, Dockerization, ML model-zoo optimization, and pull-request integration.
+
+\begin{table}[H]
+\centering
+\caption{Verified Git Commit History on \texttt{hrdk6/FoodWise\_hrdk}}
+\label{tab:git_commits}
+\renewcommand{\arraystretch}{1.15}
+\scriptsize
+\begin{tabularx}{\textwidth}{C{1.35cm} C{1.75cm} L{2.3cm} L{1.2cm} Y}
+\toprule
+\rowcolor{fwDark}
+\textcolor{white}{\textbf{SHA}} & \textcolor{white}{\textbf{Date}} & \textcolor{white}{\textbf{Author}} & \textcolor{white}{\textbf{Issue}} & \textcolor{white}{\textbf{Commit Message / Engineering Significance}} \\
+\midrule
+\texttt{a102890} & 2026-10-12 & Hardik & \#2 & \textit{initial commit} --- 1,055-line original system design document and roadmap. \\
+\rowcolor{fwSlateBg}
+\texttt{ae095b7} & 2026-10-13 & Hardik & \#4, \#5 & \textit{prototype ready} --- FastAPI core, PG17 RLS migrations, ML pipeline, React shell. \\
+\texttt{9c50a44} & 2026-10-13 & Hardik & \#7 & \textit{dataset access enabled} --- Dataset exploration and historical ingestion routes. \\
+\rowcolor{fwSlateBg}
+\texttt{ee69f8f} & 2026-10-13 & Deepak Kumar & \#6 & \textit{fix(web): isolate Tailwind PostCSS config} --- Branch \texttt{feature/foodwise-hrdk}. \\
+\texttt{d78d942} & 2026-10-13 & Hardik & \#14 & \textit{docker file changes} --- Multi-container backend/web Dockerfiles and Compose. \\
+\rowcolor{fwSlateBg}
+\texttt{aca04e3} & 2026-10-14 & Hardik & \#7 & \textit{dataset changed} --- Empirical dataset experiment (reverted in \texttt{4a45d49} after validation). \\
+\texttt{f64ef28} & 2026-10-14 & Hardik & \#8 & \textit{Trim the model zoo and shorten the forecast-models leaderboard} --- Latency budget tuning. \\
+\rowcolor{fwSlateBg}
+\texttt{66784e6} & 2026-10-14 & Hardik & \#8 & \textit{Add ridge regression back to the weekly model comparison} --- Empirical backtest refinement. \\
+\texttt{d1491f7} & 2026-10-14 & Hardik & \#8 & \textit{Always show ridge regression on the forecast-models summary} --- UI/ML consistency. \\
+\rowcolor{fwSlateBg}
+\texttt{685cf54} & 2026-10-16 & Deepak Kumar & \#6 & \textit{Merge pull request \#1 from hrdk6/feature/foodwise-hrdk} --- Peer-reviewed PR merge. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Project Management Board and GitHub Issue Tracking}
+All 14 sprint work packages (\textbf{Issues \#2 through \#15}) and all five formal milestones (\textbf{M1--M5}) are populated live on GitHub Issues (\href{\GitHubIssuesHref}{\texttt{hrdk6/FoodWise\_hrdk/issues}}) with owner metadata, effort estimates, due dates, priority, sprint, and functional-area labels. These issues are linked directly into our public \textbf{GitHub Projects Kanban Board} (\href{\ProjectBoardHref}{\texttt{\ProjectBoardURL}}), configured with three views (\textit{Kanban Board}, \textit{WBS \& Schedule Table}, and \textit{Semester Roadmap}) and five CCA workflow columns (\textit{Backlog, To Do, In Progress, Review, Done}). A full CSV export is also preserved in \nolinkurl{planning/kanban_board.csv} alongside a high-resolution capture in \nolinkurl{planning/github_project_board_screenshot.png}. Figure~\ref{fig:kanban} shows the live public GitHub Projects board verified without login.
+
+\begin{figure}[H]
+  \centering
+  {\setlength{\fboxsep}{1.5pt}\color{fwBorder}\fbox{\includegraphics[width=0.98\textwidth]{figures/board_screenshot.png}}}
+  \caption{Live Public GitHub Projects Kanban Board (\texttt{FoodWise SE CCA Board} at \texttt{github.com/users/hrdk6/projects/1}) Showing All 5 CCA Columns, WBS IDs, Owners, Priorities, Due Dates, Milestones (M1--M5), and Linked Issues (\#2--\#15).}
+  \label{fig:kanban}
+\end{figure}
+
+\begin{tcolorbox}[fwbox, title={Verified Public Project Board \& Repository Tracking Links}]
+\sffamily\footnotesize
+\textbf{Public GitHub Projects Board (No Login Required):} \href{\ProjectBoardHref}{\texttt{\ProjectBoardURL}}\\[2pt]
+\textbf{Configured Board Views:} \textit{Kanban Board} (\texttt{/views/1}, 5 columns: Backlog, To Do, In Progress, Review, Done) $\cdot$ \textit{WBS \& Schedule Table} (\texttt{/views/2}) $\cdot$ \textit{Semester Roadmap} (\texttt{/views/3}).\\[2pt]
+\textbf{GitHub Issues \& Milestones Tracker:} \href{\GitHubIssuesHref}{\texttt{https://github.com/hrdk6/FoodWise\_hrdk/issues}} (13 Closed in \textit{Done}, 1 Active in \textit{Review}, 5 Milestones M1--M5, plus 5 tracked stretch/rehearsal cards) $\cdot$ CSV export archived at \texttt{planning/kanban\_board.csv}.
+\end{tcolorbox}
+
+\subsection{Team Member Contribution Evidence}
+Table~\ref{tab:contributions} records the transparent division of labor across engineering, formal modelling, quality assurance, and oral presentation responsibilities so every team member can explain and defend their work during the live viva.
+
+\begin{table}[H]
+\centering
+\caption{Evidence of Individual Team Member Contributions}
+\label{tab:contributions}
+\renewcommand{\arraystretch}{1.2}
+\scriptsize
+\begin{tabularx}{\textwidth}{L{2.85cm} L{2.45cm} Y L{2.8cm}}
+\toprule
+\rowcolor{fwNavy}
+\textcolor{white}{\textbf{Team Member}} & \textcolor{white}{\textbf{Assigned Role}} & \textcolor{white}{\textbf{Key Technical \& CCA Deliverables}} & \textcolor{white}{\textbf{Verifiable Evidence}} \\
+\midrule
+\textbf{\MemberOneName} & Project Lead, Backend/RLS \& ML & Initial design document, PostgreSQL 17 \texttt{FORCE RLS} migrations, Argon2id/JWT auth, ML model zoo, conformal calibration, surplus rescue state machine \& atomic claims, Dockerfiles. & Commits \texttt{a102890}, \texttt{ae095b7}, \texttt{9c50a44}, \texttt{d78d942}, \texttt{f64ef28}, \texttt{66784e6}, \texttt{d1491f7}; Issues \#2--\#9, \#12 \\
+\rowcolor{fwSlateBg}
+\textbf{\MemberTwoName} & Frontend PWA \& System Design & React 19 + Vite 7 + Tailwind PostCSS isolation (\texttt{PR \#1}), offline IndexedDB Kitchen PWA, DFD Levels 0/1/2 balancing, editable \texttt{.drawio} models, architecture analysis. & Commit \texttt{ee69f8f}, Merge \texttt{PR \#1} (\texttt{685cf54}); Issues \#6, \#10, \#13; \texttt{diagrams/*.drawio} \\
+\textbf{\MemberThreeName} & Student QR Loop, QA \& Ethics & Public QR feedback/RSVP flow, Hinglish NLP \& PII scrubbing, $k$-anonymity verification, 129-case \texttt{pytest} QA audit, OWASP security \& ethical risk register. & Issues \#11, \#14; \texttt{backend/tests/}; Report Ch.~7 Ethics Audit \\
+\rowcolor{fwSlateBg}
+\textbf{\MemberFourName} & Planning, Docs \& Presentation & WBS \& 9-week Gantt scheduling, Kanban board management (\texttt{kanban\_board.csv}), Data Dictionary compilation, LaTeX report formatting, PowerPoint/Beamer slides \& demo script. & Issue \#15; \texttt{planning/}; Report Ch.~4 \& Ch.~6; \texttt{presentation/} \\
+\bottomrule
+\end{tabularx}
+\end{table}

@@ -8,6 +8,31 @@ Each organisation has **one shared sign-in** for everyone who plans food. FoodWi
 
 > The original design document is preserved in git history (first commit). This README describes the system as built, including where the design was changed and why.
 
+## Software Engineering CCA — Team, Board & Deliverables
+
+- **Course & Assessment:** Software Engineering — Continuous Comprehensive Assessment (CCA Team Activity, 20 Marks | **CO1, CO3, CO5** | **UN SDG 9 & SDG 12.3**)
+- **Public Kanban Board (GitHub Projects):** [FoodWise SE CCA Board](https://github.com/users/hrdk6/projects/1) — Views: [Kanban Board](https://github.com/users/hrdk6/projects/1/views/1) | [WBS & Schedule Table](https://github.com/users/hrdk6/projects/1/views/2) | [Semester Roadmap](https://github.com/users/hrdk6/projects/1/views/3)
+- **Issue Tracking & Milestones:** [Issues (`#2`–`#15`)](https://github.com/hrdk6/FoodWise_hrdk/issues) | [Milestones (`M1`–`M5`, Oct 5 – Dec 6, 2026)](https://github.com/hrdk6/FoodWise_hrdk/milestones)
+
+### Team Members & Assigned Roles
+
+| Team Member | Assigned Role | Primary Engineering & CCA Contributions |
+|---|---|---|
+| **Hardik Gaonkar** | Project Lead, Backend/RLS & ML Architecture | Initial SRS/design doc (`a102890`), PostgreSQL 17 `FORCE RLS` & audit trigger, Argon2id/JWT auth, ML model zoo & conformal calibration (`f64ef28`, `66784e6`, `d1491f7`), surplus rescue engine, Dockerfiles (`d78d942`) |
+| **Deepak Kumar** | Frontend Engineering (React PWA) & System Design | React 19 + Vite 7 PWA, Tailwind PostCSS fix & PR `#1` (`ee69f8f`, `685cf54`), offline IndexedDB kitchen queue, balanced DFD Levels 0/1/2, 7 editable `.drawio` models, architecture & deployment design |
+| **Aman K** | Student QR Loop, QA Testing & Ethical Review | Zero-login Student QR feedback/RSVP loop, Hinglish NLP & PII scrubbing, $k=5$ anonymity check, 129-case `pytest` verification audit, 10-area ACM/IEEE & OWASP ethical risk register |
+| **Prathweesh Dixit** | Planning, Documentation & Presentation Lead | 198-hour WBS & 9-week Gantt schedule, GitHub Projects Kanban board & CSV export, Data Dictionary compilation, compiled LaTeX CCA report, 18-slide PowerPoint deck & oral walkthrough script |
+
+### CCA Folder Map
+
+| Directory | CCA Stage | Key Deliverables |
+|---|---|---|
+| [`requirements/`](requirements/) | Stage 1 | [`SRS_and_Stakeholders.md`](requirements/SRS_and_Stakeholders.md) — Problem statement, 6 stakeholders, scope, non-goals, FR-01..18, NFR-01..08 |
+| [`planning/`](planning/) | Stages 3 & 5 | [`WBS_and_Schedule.md`](planning/WBS_and_Schedule.md), [`kanban_board.csv`](planning/kanban_board.csv), [`github_project_board_screenshot.png`](planning/github_project_board_screenshot.png), [`BOARD_SETUP.md`](planning/BOARD_SETUP.md) |
+| [`diagrams/`](diagrams/) | Stage 4 | 7 editable [diagrams.net](https://app.diagrams.net/) (`.drawio`) models: Process Model, DFD L0/L1/L2, UML Sequence, State Machine, Layered Architecture |
+| [`report/`](report/) | Stages 1–7 | [`FoodWise_CCA_Report.pdf`](report/FoodWise_CCA_Report.pdf) & modular LaTeX source (`FoodWise_CCA_Report.tex`, `sections/`, `figures/`) |
+| [`presentation/`](presentation/) | Stage 7 | [`FoodWise_CCA_Presentation.pptx`](presentation/FoodWise_CCA_Presentation.pptx) (18 slides + notes), [`FoodWise_CCA_Presentation.pdf`](presentation/FoodWise_CCA_Presentation.pdf), [`oral_demo_script.md`](presentation/oral_demo_script.md) |
+
 ## What's in the box
 
 | Area | What works today |
@@ -121,6 +146,11 @@ cd web && npx tsc -b
 ## Repository layout
 
 ```text
+requirements/         Stage 1 SRS, stakeholders, scope & non-goals
+planning/             Stage 3/5 WBS, 9-week Gantt, Kanban CSV & public GitHub Projects screenshot
+diagrams/             Stage 4 editable diagrams.net (.drawio) design models (DFD L0-L2, UML, Arch)
+report/               Stage 7 modular LaTeX CCA report + compiled FoodWise_CCA_Report.pdf
+presentation/         Stage 7 PowerPoint (.pptx), Beamer (.pdf) slides & oral demo guide
 backend/foodwise/
   api/        HTTP routers (auth, tenant, catalog, logs, imports, forecasts, models, feedback,
               public, incidents, places, media, impact, live, webhooks, ops, health)

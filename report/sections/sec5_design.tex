@@ -1,0 +1,277 @@
+% ==============================================================================
+% SECTION 5: SOFTWARE DESIGN AND MODELLING
+% ==============================================================================
+\section{Software Design and Modelling}
+
+All formal design models below are maintained both as native vector diagrams in this report and as editable \texttt{.drawio} files under \texttt{/diagrams/} for live walkthroughs in diagrams.net.
+
+% ------------------------------------------------------------------------------
+\subsection{Data Flow Diagrams (DFD Levels 0, 1, and 2)}
+
+\subsubsection{DFD Level 0 (Context Diagram)}
+Figure~\ref{fig:dfd_l0} models FoodWise as a single top-level process (\textbf{0.0 FoodWise System}) interacting with three human stakeholder groups (College Mess/Canteen Staff, Students/Diners, Platform Admin Engineer) and three external web services (OpenStreetMap Overpass, Open-Meteo Weather, Wikimedia Commons).
+
+\begin{figure}[H]
+  \centering
+  \input{figures/fig_dfd_l0}
+  \caption{DFD Level 0 (Context Diagram) for FoodWise Showing All Six External Entities and Boundary Data Flows.}
+  \label{fig:dfd_l0}
+\end{figure}
+
+\subsubsection{DFD Level 1 (System Decomposition)}
+Figure~\ref{fig:dfd_l1} decomposes Process \textbf{0.0} into six cohesive functional processes (\textbf{1.0}--\textbf{6.0}) backed by six logical PostgreSQL/object data stores (\textbf{D1}--\textbf{D6}). Every external entity and boundary data flow from Level 0 is strictly preserved.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/fig_dfd_l1}
+  \caption{DFD Level 1 (System Decomposition) Showing Processes 1.0--6.0 and Data Stores D1--D6.}
+  \label{fig:dfd_l1}
+\end{figure}
+
+\subsubsection{DFD Level 2 --- Decomposition of Process 5.0 (Surplus Food Rescue)}
+Figure~\ref{fig:dfd_l2_rescue} decomposes \textbf{Process 5.0 (Surplus Rescue \& Safety Gate)}---FoodWise's most safety- and concurrency-critical transaction pipeline---into five atomic sub-processes (\textbf{5.1}--\textbf{5.5}), capturing P95 threshold checking, category/storage safety assessment, 1 km privacy-rounded OpenStreetMap discovery, row-locked atomic portion allocation, weighed handover impact calculation, and expiry diversion.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/fig_dfd_l2_rescue}
+  \caption{DFD Level 2 Decomposition of Process 5.0 (Surplus Rescue Coordination \& Safety Assessment).}
+  \label{fig:dfd_l2_rescue}
+\end{figure}
+
+\subsubsection{DFD Level 2 --- Decomposition of Process 4.0 (Demand Forecasting \& Prep Optimization)}
+To ensure complete coverage of both core intelligence engines during oral examination, Figure~\ref{fig:dfd_l2_ml} also decomposes \textbf{Process 4.0 (Demand Forecast \& Prep Optimization)} into sub-processes \textbf{4.1}--\textbf{4.4}: leak-free feature engineering with right-censored demand imputation, expanding-window walk-forward model zoo selection, grouped 11-quantile conformal calibration with newsvendor sizing, and counterfactual reason generation with manager approval/override.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/fig_dfd_l2_ml}
+  \caption{DFD Level 2 Decomposition of Process 4.0 (Demand Forecasting \& Prep Plan Optimization).}
+  \label{fig:dfd_l2_ml}
+\end{figure}
+
+\subsubsection{DFD Level Balancing Verification}
+Table~\ref{tab:dfd_balance} verifies strict Yourdon--DeMarco balancing across Level 0, Level 1, and Level 2 (no unexplained sources, sinks, or orphaned external flows).
+
+\begin{table}[H]
+\centering
+\caption{DFD Level 0 $\leftrightarrow$ Level 1 $\leftrightarrow$ Level 2 Input/Output Balancing Matrix}
+\label{tab:dfd_balance}
+\renewcommand{\arraystretch}{1.16}
+\scriptsize
+\begin{tabularx}{\textwidth}{L{2.9cm} L{4.2cm} L{3.1cm} Y}
+\toprule
+\rowcolor{fwDark}
+\textcolor{white}{\textbf{External Entity}} & \textcolor{white}{\textbf{Level 0 Boundary Flows}} & \textcolor{white}{\textbf{Level 1 Process Mapping}} & \textcolor{white}{\textbf{Level 2 Sub-Process Mapping}} \\
+\midrule
+\textbf{Mess/Canteen Staff} & In: Login, Menu, Logs, Approvals, Surplus Reports; Out: Prep Plans, Ranked Places, Impact & In $\rightarrow$ 1.0, 2.0, 4.0, 5.0; Out $\leftarrow$ 4.0, 5.0, 6.0 & 4.4 (Approve/Plans); 5.1 (Report/Reject), 5.3 (Places), 5.4 (Donations/409), 5.5 (Handover) \\
+\rowcolor{fwSlateBg}
+\textbf{Students / Diners} & In: QR Ratings, Comments, RSVPs, Votes; Out: Menu Photos, Confirm & In $\rightarrow$ 3.0; Out $\leftarrow$ 3.0 & Self-contained in Process 3.0 (feeds D3 $\rightarrow$ 4.1) \\
+\textbf{Platform Admin} & In: Admin Auth, Retrain/Rollback; Out: Aggregate Health Metrics & In $\rightarrow$ 1.0, 6.0; Out $\leftarrow$ 6.0 & Self-contained in Processes 1.0 \& 6.0 (reads D4, D6) \\
+\rowcolor{fwSlateBg}
+\textbf{OSM Overpass API} & Out: 1 km Geo Query; In: Candidate Shelters/NGOs & Out $\leftarrow$ 5.0; In $\rightarrow$ 5.0 & Exactly preserved by Sub-Process 5.3 (with D5 cache) \\
+\textbf{Open-Meteo API} & Out: Campus Lat/Lon Query; In: Temp \& Rain Prob & Out $\leftarrow$ 4.0; In $\rightarrow$ 4.0 & Exactly preserved by Sub-Process 4.1 (feature ingestion) \\
+\rowcolor{fwSlateBg}
+\textbf{Wikimedia Commons} & Out: Dish Name Search; In: CC Photo + Credit Meta & Out $\leftarrow$ 2.0; In $\rightarrow$ 2.0 & Self-contained in Process 2.0 (persisted to D2 \texttt{dishes}) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ------------------------------------------------------------------------------
+\subsection{Data Dictionary}
+Following structured analysis conventions (\texttt{=} is composed of, \texttt{+} and, \texttt{\{\}} iteration, \texttt{[\,|\,]} selection, \texttt{()} optional), Tables~\ref{tab:dd_flows}--\ref{tab:dd_elements} define FoodWise's primary data flows, data stores, and data elements directly from \texttt{backend/foodwise/db/models.py}.
+
+\begin{table}[H]
+\centering
+\caption{Data Dictionary --- Major System Data Flows (Structured Composition)}
+\label{tab:dd_flows}
+\renewcommand{\arraystretch}{1.16}
+\scriptsize
+\begin{tabularx}{\textwidth}{L{3.4cm} L{2.25cm} Y}
+\toprule
+\rowcolor{fwNavy}
+\textcolor{white}{\textbf{Data Flow Name}} & \textcolor{white}{\textbf{Source $\rightarrow$ Dest.}} & \textcolor{white}{\textbf{Algebraic Composition}} \\
+\midrule
+\texttt{Kitchen\_Service\_Log} & Staff $\rightarrow$ 2.0 $\rightarrow$ D2 & \texttt{canteen\_id + service\_date + meal + \{dish\_id + prepared\_qty + served\_qty + unserved\_qty + plate\_waste\_qty + sold\_out + (footfall)\}} \\
+\rowcolor{fwSlateBg}
+\texttt{Student\_QR\_Submission} & Student $\rightarrow$ 3.0 $\rightarrow$ D3 & \texttt{signed\_session\_token + device\_hash + ([rating(1..5) + aspects + portion + (text)] | [rsvp\_status(eating|skipping)] | [weekly\_vote\_dish\_id])} \\
+\texttt{Prep\_Plan\_Forecast} & 4.0 $\rightarrow$ D4 $\rightarrow$ Staff & \texttt{service\_date + meal + \{dish\_id + levels[11] + quantiles[11] + critical\_ratio + recommended\_qty + \{driver\_reason\} + [proposed|approved|overridden]\}} \\
+\rowcolor{fwSlateBg}
+\texttt{Surplus\_Report\_In} & Staff $\rightarrow$ 5.1 $\rightarrow$ D5 & \texttt{canteen\_id + trigger + \{dish\_id + qty + [hot\_held|chilled|ambient] + cooked\_at\} + (notes) + force\_flag} \\
+\texttt{Ranked\_Nearby\_Places} & 5.3 $\rightarrow$ Staff & \texttt{route[people|divert] + stale\_flag + \{place\_ref + name + kind + distance\_km + (phone) + (hours) + history\_boost\} + share\_text} \\
+\rowcolor{fwSlateBg}
+\texttt{Donation\_Agreement} & Staff $\rightarrow$ 5.4 $\rightarrow$ D5 & \texttt{incident\_id + place\_snapshot + portions + contact\_method[call|whatsapp|in\_person|other] + (contact\_name)} \\
+\texttt{Handover\_Impact\_Out} & 5.5 $\rightarrow$ D5/D6 & \texttt{incident\_id + donation\_id + weight\_kg + impact\{kg + meals + co2e\_kg + rupees + minutes\_to\_agree + disposed\_kg\}} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Data Dictionary --- Logical Data Stores Mapped to PostgreSQL 17 Schema}
+\label{tab:dd_stores}
+\renewcommand{\arraystretch}{1.16}
+\scriptsize
+\begin{tabularx}{\textwidth}{C{0.75cm} L{2.65cm} L{4.55cm} C{1.55cm} Y}
+\toprule
+\rowcolor{fwDark}
+\textcolor{white}{\textbf{ID}} & \textcolor{white}{\textbf{Logical Store}} & \textcolor{white}{\textbf{PostgreSQL 17 Tables}} & \textcolor{white}{\textbf{RLS Policy}} & \textcolor{white}{\textbf{Purpose \& Key Constraints}} \\
+\midrule
+\textbf{D1} & Tenants \& Users & \texttt{tenants}, \texttt{users}, \texttt{refresh\_tokens} & \texttt{FORCE RLS} (global tokens) & Organisation configs, Argon2id hashes, login lockouts, rotating token families. \\
+\rowcolor{fwSlateBg}
+\textbf{D2} & Menu \& Service Logs & \texttt{campuses}, \texttt{canteens}, \texttt{dishes}, \texttt{menu\_entries}, \texttt{calendar\_days}, \texttt{weather\_days}, \texttt{service\_logs}, \texttt{live\_sessions}, \texttt{import\_jobs} & \texttt{FORCE RLS} (all 9 tables) & Natural-key unique indexes (\texttt{tenant, canteen, date, meal, dish}); GiST \texttt{earthdistance} index; Wikimedia photo credits. \\
+\textbf{D3} & Feedback \& RSVPs & \texttt{feedback}, \texttt{votes}, \texttt{rsvps} & \texttt{FORCE RLS} (all 3 tables) & Deduplicated per \texttt{device\_hash}; 90-day \texttt{text\_expires\_at}; spam weight \& Hinglish sentiment. \\
+\rowcolor{fwSlateBg}
+\textbf{D4} & Forecasts \& Models & \texttt{model\_versions}, \texttt{forecasts} + Object Store (\texttt{.joblib}) & \texttt{FORCE RLS} & Champion/challenger lifecycle, feature hash, promotion gate audit, 11-quantile JSONB arrays. \\
+\textbf{D5} & Surplus \& Places & \texttt{surplus\_incidents}, \texttt{incident\_events}, \texttt{donations}, \texttt{place\_cache} & \texttt{FORCE RLS} (global cache) & Atomic \texttt{FOR UPDATE} row locking, place snapshots, 3-day rounded-cell Overpass cache. \\
+\rowcolor{fwSlateBg}
+\textbf{D6} & Audit \& Telemetry & \texttt{audit\_logs}, \texttt{jobs}, \texttt{service\_checks}, \texttt{worker\_heartbeats}, \texttt{web\_vitals}, \texttt{webhooks} & RLS on tenant tables; trigger & Append-only \texttt{audit\_logs\_no\_update} trigger; \texttt{SKIP LOCKED} job queue with partial unique \texttt{dedupe\_key}. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Data Dictionary --- Selected Critical Data Elements (\texttt{db/models.py})}
+\label{tab:dd_elements}
+\renewcommand{\arraystretch}{1.15}
+\scriptsize
+\begin{tabularx}{\textwidth}{L{2.85cm} L{2.2cm} L{3.35cm} Y}
+\toprule
+\rowcolor{fwNavy}
+\textcolor{white}{\textbf{Data Element}} & \textcolor{white}{\textbf{Type}} & \textcolor{white}{\textbf{Domain / Constraints}} & \textcolor{white}{\textbf{Operational Meaning}} \\
+\midrule
+\texttt{tenant\_id} & \texttt{UUID} & \texttt{NOT NULL}, FK \texttt{tenants.id} & Primary isolation boundary checked by PostgreSQL \texttt{app.tenant\_id} RLS policy. \\
+\rowcolor{fwSlateBg}
+\texttt{critical\_ratio} & \texttt{Float} & $(0.0, 1.0)$; default $5/6 \approx 0.833$ & Newsvendor service level $C_u/(C_u + C_o)$ indexing the 11-quantile CDF. \\
+\texttt{quantiles} & \texttt{JSONB[11]} & Non-decreasing floats $\ge 0$ & Forecast demand at levels $\{0.05, 0.1, 0.2, \dots, 0.9, 0.95\}$ from conformal calibration. \\
+\rowcolor{fwSlateBg}
+\texttt{sold\_out} & \texttt{Boolean} & Default \texttt{false} & Marks right-censored demand so ML training imputes true demand instead of under-cooking. \\
+\texttt{device\_hash} & \texttt{String(64)} & 48-hex HMAC-SHA256 & Per-tenant salted device identifier preventing cross-college student tracking. \\
+\rowcolor{fwSlateBg}
+\texttt{incident.status} & \texttt{String(20)} & \texttt{detected | open | arranged | rejected | closed | cancelled} & Enforced strictly by \texttt{domain/incident\_state.py:transition()}. \\
+\texttt{incident.route} & \texttt{String(12)} & \texttt{people | divert} & Controls whether surplus is safe for human consumption or diverted to animal feed/compost. \\
+\rowcolor{fwSlateBg}
+\texttt{safe\_until} & \texttt{DateTime(TZ)} & Aware UTC timestamp; nullable & Earliest safe expiry across human-route items; schedules automatic \texttt{surplus\_expiry} job. \\
+\texttt{place\_ref} & \texttt{String(80)} & \texttt{osm:* | manual:* | demo:*} & Stable identifier for ranking repeat donation recipients without creating NGO user accounts. \\
+\rowcolor{fwSlateBg}
+\texttt{weight\_kg} & \texttt{Float} & $> 0$ and $\le 10{,}000$ kg & Actual weighed handover mass used to calculate verified meals, INR, and CO$_2$e saved. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ------------------------------------------------------------------------------
+\subsection{Transaction / UML Sequence Diagram and State Transitions}
+
+\subsubsection{Selected Business Scenario: Surplus Food Rescue Allocation \& Handover}
+To demonstrate both business impact and distributed systems rigor during the oral walkthrough, we model FoodWise's flagship transactional workflow: \textbf{Surplus Food Rescue Incident Creation, Food-Safety Gate, Nearby Place Discovery, Concurrent Row-Locked Portion Allocation, and Weighed Handover} (implemented across \nolinkurl{api/incidents.py}, \nolinkurl{services/incidents.py}, \nolinkurl{domain/safety.py}, and \nolinkurl{domain/incident_state.py}).
+
+\textbf{Normal Flow (Steps 1--14):} Kitchen staff submit leftover dishes with quantities, storage state (\texttt{hot\_held}/\texttt{chilled}/\texttt{ambient}), and cooked timestamp. The API evaluates the canteen's large-surplus threshold (at least 20 portions or $\max(5\text{ kg}, P_{95}\text{ 90-day waste})$), runs \texttt{safety.assess()} to compute \texttt{safe\_until} and \texttt{route="people"}, persists the incident as \texttt{open}, and enqueues a delayed \texttt{surplus\_expiry} worker job. Staff fetch ranked nearby community places from OpenStreetMap (via 1 km privacy-rounded \texttt{place\_cache}), contact a recipient using the pre-filled WhatsApp/phone script, and record agreed portions. Inside PostgreSQL, \texttt{agree()} locks the incident row (\texttt{SELECT ... FOR UPDATE}), confirms \texttt{portions <= remaining}, transitions \texttt{open -> arranged}, and emits a \texttt{pg\_notify} SSE snapshot to all connected kitchen/office browsers. Upon physical collection, staff record \texttt{weight\_kg}; once remaining unallocated portions fall below \texttt{min\_useful\_portions} (10), the incident closes automatically with verified impact (kg, meals, INR, CO$_2$e) and an immutable \texttt{audit\_logs} row.
+
+\textbf{Alternative, Edge-Case, and Error Flows (Explicitly Modeled in Figure~\ref{fig:sequence}):}
+\begin{enumerate}[leftmargin=1.4em, itemsep=2pt]
+  \item \textbf{Edge Case --- Below Large-Surplus Threshold:} When \texttt{total\_kg < required\_kg} and \texttt{total\_portions < 20} (without \texttt{force=true}), the incident transitions \texttt{detected -> rejected} and is logged for future forecasting learning without triggering external rescue calls.
+  \item \textbf{Error Flow --- Concurrent Over-Allocation Race Condition:} If two staff members simultaneously record donations whose combined portions exceed \texttt{total\_portions}, PostgreSQL serializes both transactions on \texttt{FOR UPDATE}; the second transaction fails cleanly with HTTP \texttt{409 Conflict (code="over\_allocated")} and rolls back.
+  \item \textbf{Error Flow --- OpenStreetMap Overpass Outage:} If all configured Overpass mirrors fail or time out, \texttt{services/places.py} degrades gracefully to stale cached results (\texttt{stale=true}) and allows manual place entry.
+  \item \textbf{Alternative Flow --- Food-Safety Window Expiry:} If \texttt{safe\_until} passes while status is still \texttt{open}, the background worker executes \texttt{expire()}, acquires the row lock, flips \texttt{route: people -> divert}, blocks any attempt to allocate to human recipients (HTTP \texttt{422 Unprocessable}), and reroutes the UI to animal shelters, gaushalas, and compost sites.
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \input{figures/fig_sequence_rescue}
+  \caption{UML Sequence Diagram for Surplus Food Rescue Showing Normal Flow alongside Threshold Edge-Case, Overpass Failover, Concurrency 409 Conflict, and Async Expiry Alternative Flows.}
+  \label{fig:sequence}
+\end{figure}
+
+\subsubsection{Formal State Transition Model (For Live Oral Walkthrough)}
+Figure~\ref{fig:state_rescue} and Table~\ref{tab:state_transitions} specify the exact finite state machine enforced inside \nolinkurl{backend/foodwise/domain/incident_state.py}. Any invalid transition attempt raises HTTP \texttt{409 Conflict}.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/fig_state_rescue}
+  \caption{UML State Transition Diagram for \texttt{SurplusIncident} (\texttt{domain/incident\_state.py}).}
+  \label{fig:state_rescue}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Formal State Transition Specification Table for Surplus Incidents}
+\label{tab:state_transitions}
+\renewcommand{\arraystretch}{1.15}
+\scriptsize
+\begin{tabularx}{\textwidth}{L{1.55cm} L{1.55cm} L{2.85cm} L{3.0cm} Y}
+\toprule
+\rowcolor{fwDark}
+\textcolor{white}{\textbf{From}} & \textcolor{white}{\textbf{To}} & \textcolor{white}{\textbf{Trigger / Endpoint}} & \textcolor{white}{\textbf{Guard Condition}} & \textcolor{white}{\textbf{Side Effects \& Audit}} \\
+\midrule
+\texttt{detected} & \texttt{rejected} & \texttt{POST /incidents} & Below P95/min threshold \& \texttt{!force} & Logs \texttt{rejected} event; terminal state (logged for ML). \\
+\rowcolor{fwSlateBg}
+\texttt{detected} & \texttt{open} & \texttt{POST /incidents} & Meets threshold (or \texttt{force=true}) & Runs \texttt{safety.assess()}; sets \texttt{route} \& \texttt{safe\_until}; enqueues \texttt{surplus\_expiry}. \\
+\texttt{open} & \texttt{open} & Worker \texttt{expire()} & \texttt{now >= safe\_until} \& \texttt{route=people} & Switches \texttt{route: people -> divert}; broadcasts SSE alert. \\
+\rowcolor{fwSlateBg}
+\texttt{open} & \texttt{arranged} & \texttt{POST .../donations} & Row locked; \texttt{portions <= left}; safe & Inserts \texttt{Donation}; sets \texttt{first\_agreed\_at}; emits webhook + SSE. \\
+\texttt{arranged} & \texttt{arranged} & \texttt{POST .../donations} & Row locked; \texttt{portions <= left} & Splits remaining surplus across additional nearby shelters. \\
+\rowcolor{fwSlateBg}
+\texttt{arranged} & \texttt{open} & \texttt{POST .../fell-through} & Active agreed/handed count == 0 & Marks donation \texttt{fell\_through}; reopens full remaining stock. \\
+\texttt{arranged} & \texttt{closed} & \texttt{POST .../handed-over} & Zero waiting \& \texttt{left < 10 portions} & Computes verified kg, meals, INR, CO$_2$e; records \texttt{closed\_at} + audit. \\
+\rowcolor{fwSlateBg}
+\texttt{open|arr.} & \texttt{cancelled} & \texttt{POST .../cancel} & Mandatory cancellation reason & Marks agreed donations \texttt{fell\_through}; terminal state. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ------------------------------------------------------------------------------
+\subsection{System Architecture, Technology Choices, Scalability and Deployment}
+
+\subsubsection{Layered Component Architecture}
+Figure~\ref{fig:architecture} illustrates FoodWise's five-layer architecture uniting four distinct web client personas, an Nginx reverse proxy, a unified Python 3.12 FastAPI + pure domain + in-process ML tier, an asynchronous PostgreSQL-backed background worker, a single PostgreSQL 17 database plus artifact storage, and three external public APIs.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/fig_architecture}
+  \caption{Five-Layer Component Architecture Diagram of the FoodWise Platform.}
+  \label{fig:architecture}
+\end{figure}
+
+\subsubsection{Technology Stack Selection and Justification}
+Table~\ref{tab:tech_stack} documents every technology choice present in \texttt{pyproject.toml}, \texttt{web/package.json}, and \texttt{docker-compose.yml} along with its engineering suitability.
+
+\begin{table}[H]
+\centering
+\caption{FoodWise Technology Stack Justification}
+\label{tab:tech_stack}
+\renewcommand{\arraystretch}{1.16}
+\scriptsize
+\begin{tabularx}{\textwidth}{L{2.3cm} L{4.1cm} Y}
+\toprule
+\rowcolor{fwNavy}
+\textcolor{white}{\textbf{Layer}} & \textcolor{white}{\textbf{Selected Technologies}} & \textcolor{white}{\textbf{Engineering Justification}} \\
+\midrule
+\textbf{Frontend / PWA} & React 19, Vite 7, TypeScript 5.9, Tailwind 4, TanStack Query, Recharts, Leaflet, \texttt{vite-plugin-pwa}, \texttt{idb-keyval} & Strict end-to-end API type safety via \texttt{openapi-typescript}; lazy-loaded public student route keeps QR payload tiny; IndexedDB enables 100\% offline kitchen logging. \\
+\rowcolor{fwSlateBg}
+\textbf{API \& Worker} & Python 3.12+, FastAPI 0.115, Uvicorn, SQLAlchemy 2.0, Alembic, Pydantic 2, \texttt{httpx}, \texttt{fpdf2}, Pillow & Async HTTP/SSE serving plus in-process ML inference with one shared feature pipeline; declarative Pydantic validation; Pillow EXIF stripping; zero Node-to-Python RPC overhead. \\
+\textbf{ML Platform} & \texttt{pandas}, \texttt{scikit-learn}, \texttt{SciPy} (\texttt{nnls}), \texttt{LightGBM}, \texttt{joblib} & Fast tabular regression (Ridge, Elastic Net, Extra Trees, HistGBM), exact NNLS ensemble blending, deterministic seeded walk-forward backtests without GPU requirements. \\
+\rowcolor{fwSlateBg}
+\textbf{Database} & PostgreSQL 17 (\texttt{psycopg 3}, \texttt{cube}, \texttt{earthdistance}) & Single operational datastore providing ACID \texttt{FOR UPDATE} locks, engine-enforced \texttt{FORCE RLS}, \texttt{SKIP LOCKED} durable job queue, \texttt{LISTEN/NOTIFY} SSE, and immutable triggers. \\
+\textbf{Edge \& Infra} & Docker Compose, Nginx Alpine, Prometheus Client & Reproducible 4-container deployment; Nginx disables proxy buffering for SSE (\texttt{proxy\_buffering off}) and caches hashed assets immutably. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsubsection{Scalability Capabilities, Limitations and Likely Bottlenecks}
+FoodWise's single-database, single-backend design is intentionally streamlined for rapid deployment on a single institutional server (capable of comfortably serving 10--30 college campuses with $\sim$100 canteens and thousands of daily student QR scans). Beyond that scale, five concrete bottlenecks emerge along with clear mitigation paths:
+\begin{enumerate}[leftmargin=1.4em, itemsep=2pt]
+  \item \textbf{Single PostgreSQL Instance Contention:} Combining OLTP queries, \texttt{SKIP LOCKED} job polling, and \texttt{LISTEN/NOTIFY} on one PostgreSQL node eventually saturates connection slots (\texttt{pool\_size=10, max\_overflow=20} per process) and I/O. \textit{Remedy:} Insert PgBouncer transaction pooling, add read replicas for analytics/impact queries, and tune worker poll intervals.
+  \item \textbf{Weekly ML Retraining CPU Spikes:} Fitting walk-forward folds across many canteens simultaneously can starve co-located API threads if deployed on a small single VM. \textit{Remedy:} Isolate \texttt{worker} containers onto dedicated CPU nodes and scale horizontally---PostgreSQL's \texttt{FOR UPDATE SKIP LOCKED} already guarantees safe parallel worker claiming.
+  \item \textbf{Local Filesystem Artifact Volume (\texttt{/data/storage}):} Storing \texttt{.joblib} models and dish JPEGs on a single Docker volume prevents running stateless API replicas across multiple cloud hosts. \textit{Remedy:} Implement an S3/GCS backend behind the existing \texttt{core/storage.py} abstraction.
+  \item \textbf{Long-Lived SSE Connections:} Each live rescue viewer holds an open HTTP stream against FastAPI; under a single Uvicorn process this hits OS file-descriptor or event-loop ceilings at thousands of concurrent viewers. \textit{Remedy:} Run multi-worker ASGI replicas backed by Redis Pub/Sub fan-out or dedicated SSE edge gateways.
+  \item \textbf{External Overpass API Rate Limits:} Public Overpass endpoints enforce strict concurrent-query quotas during peak meal periods. \textit{Remedy:} Already mitigated via 1 km cell rounding, 3-day \texttt{place\_cache}, daily background warming, and multi-mirror failover; at national scale, host a self-managed regional Overpass mirror.
+\end{enumerate}
+
+\subsubsection{Proposed Deployment Environment}
+Figure~\ref{fig:deployment} depicts FoodWise's primary deployment topology defined in \texttt{docker-compose.yml} (reproducible on a local workstation or institutional campus server via \texttt{docker compose up --build} on port \texttt{8080}) alongside its horizontal cloud-scaling path for multi-university SaaS operation.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/fig_deployment}
+  \caption{Proposed Deployment Environment (Single-Host Docker Compose Stack and Multi-College Cloud Scale Upgrade Path).}
+  \label{fig:deployment}
+\end{figure}

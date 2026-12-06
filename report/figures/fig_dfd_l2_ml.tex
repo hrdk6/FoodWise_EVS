@@ -1,0 +1,54 @@
+% Figure 7: DFD Level 2 — Process 4.0 Demand Forecasting (Zero-Overlap Clean Layout)
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  >=Stealth,
+  ext/.style={draw=fwNavy, fill=fwBlueTint, thick, align=center,
+              minimum width=2.45cm, minimum height=0.95cm, text width=2.25cm},
+  extapi/.style={draw=fwCrimson, fill=fwRoseTint, thick, align=center,
+                 minimum width=2.45cm, minimum height=0.95cm, text width=2.25cm},
+  proc/.style={draw=fwDark, fill=fwMint, rounded corners=8pt, thick, align=center,
+               minimum width=3.15cm, minimum height=1.25cm, text width=2.95cm},
+  store/.style={draw=fwAmber!85!black, fill=fwAmberTint, thick, align=left,
+                minimum width=3.05cm, minimum height=0.72cm, text width=2.85cm,
+                path picture={
+                  \draw[fwAmber!85!black, thick] (path picture bounding box.north east) -- (path picture bounding box.north west)
+                    -- (path picture bounding box.south west) -- (path picture bounding box.south east);
+                }, draw=none},
+  flw/.style={->, thick, draw=fwCharcoal},
+  lbl/.style={font=\sffamily\tiny, fill=white, inner sep=1.2pt, align=center}
+]
+
+% External / Store Inputs
+\node[store]  (d2)    at (-6.5, 2.3)  {\textbf{D2} Service Logs \& Calendar};
+\node[store]  (d3)    at (-6.5, 0.0)  {\textbf{D3} Student RSVPs \& Scores};
+\node[extapi] (wx)    at (-6.5, -2.3) {\textbf{Open-Meteo}\\\textbf{Weather API}};
+
+% Sub-Processes 4.1 -- 4.4 (generous horizontal spacing)
+\node[proc] (p41) at (-1.8, 0.5)  {\textbf{4.1 Feature Builder \&}\\\textbf{Censored Imputation}\\{\tiny Lag/EWM, Sold-Out Fix}};
+\node[proc] (p42) at (2.8, 2.3)   {\textbf{4.2 Walk-Forward Zoo}\\\textbf{\& Model Selection}\\{\tiny Time-Ordered Folds, NNLS}};
+\node[proc] (p43) at (2.8, -1.2)  {\textbf{4.3 Conformal Calib.}\\\textbf{\& Newsvendor Qty}\\{\tiny 11 Quantiles, $q^*=F^{-1}(CR)$}};
+\node[proc] (p44) at (8.2, 0.5)   {\textbf{4.4 Counterfactual}\\\textbf{Reasons \& Approval}\\{\tiny Plain Reasons, Override}};
+
+% Outputs
+\node[store] (d4)    at (8.2, -2.5) {\textbf{D4} Model Registry \& Forecasts};
+\node[ext]   (staff) at (12.8, 0.5) {\textbf{College Mess /}\\\textbf{Canteen Staff}};
+
+% Flows
+\draw[flw] (d2.east) -- node[lbl, above, sloped] {Historical Demand} (p41.north west);
+\draw[flw] (d3.east) -- node[lbl, above] {RSVPs, Ratings} (p41.west);
+\draw[flw] (wx.east) -- node[lbl, below, sloped] {Temp, Rain Prob} (p41.south west);
+
+\draw[flw] (p41.north east) -- node[lbl, above, sloped] {Leak-Free Matrix} (p42.west);
+\draw[flw] (p42.south) -- node[lbl, right] {Champion P50\\\& OOF Residuals} (p43.north);
+\draw[flw] (p41.south east) -- node[lbl, below, sloped] {Serving Features} (p43.west);
+
+\draw[flw] (p43.north east) -- node[lbl, above, sloped] {11 Quantiles \& $q^*$} (p44.south west);
+\draw[flw] (p42.east) -- ++(0.95,0) |- node[lbl, pos=0.22, left] {Promotion\\Gates} (d4.west);
+\draw[flw] (p44.south) -- node[lbl, right] {Approved Plan} (d4.north);
+
+\draw[flw] ([yshift=7pt]p44.east) -- node[lbl, above] {Prep Plan \& Reasons} ([yshift=7pt]staff.west);
+\draw[flw] ([yshift=-7pt]staff.west) -- node[lbl, below] {Approve / Override} ([yshift=-7pt]p44.east);
+
+\end{tikzpicture}%
+}
