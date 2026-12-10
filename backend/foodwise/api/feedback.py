@@ -60,8 +60,8 @@ def summary(canteen_id: uuid.UUID, days: int = Query(28, ge=7, le=180), ctx: Ctx
     today = local_today(tenant.timezone)
     since = today - timedelta(days=days)
     rows = ctx.db.execute(
-        select(Feedback.dish_id, Feedback.service_date, Feedback.rating, Feedback.weight, Feedback.aspects,
-               Feedback.portion, Feedback.sentiment)
+        select(Feedback.dish_id, Feedback.service_date, Feedback.meal, Feedback.device_hash, Feedback.rating,
+               Feedback.weight, Feedback.aspects, Feedback.portion, Feedback.sentiment)
         .where(Feedback.canteen_id == canteen_id, Feedback.service_date >= since - timedelta(days=days))
     ).all()
     mu_rows = [r for r in rows if r.service_date >= since]
@@ -124,8 +124,9 @@ def summary(canteen_id: uuid.UUID, days: int = Query(28, ge=7, le=180), ctx: Ctx
             diagnosis=diagnose(sc.score, mu or 3.5, waste_rate, sellout_rate) if shown and sc.effective_n >= cfg["min_effective_n"] else None,
         ))
     out.sort(key=lambda x: (not x.shown, -(x.score or 0)))
+    responders = len({(r.service_date, r.meal, r.device_hash) for r in mu_rows})
     return Summary(canteen_id=canteen_id, days=days, responses=len(mu_rows),
-                   response_rate=round(len(mu_rows) / served_ff, 4) if served_ff else None,
+                   response_rate=round(min(1.0, responders / served_ff), 4) if served_ff else None,
                    canteen_mean=round(mu, 2) if mu else None, k_anonymity=cfg["k_anonymity"], dishes=out)
 
 
@@ -147,7 +148,17 @@ def comments(canteen_id: uuid.UUID, dish_id: uuid.UUID | None = None, limit: int
              sentiment: str | None = Query(None, pattern="^(positive|negative)$"),
              ctx: Ctx = Depends(need("feedback:read"))) -> list[Comment]:
     ctx.check_canteen(canteen_id)
+    tenant = ctx.db.get(Tenant, ctx.tenant_id)
+    k_floor = int(effective_settings(tenant.settings)["feedback"]["k_anonymity"])
+    eligible_dishes = (
+        select(Feedback.dish_id)
+        .where(Feedback.canteen_id == canteen_id)
+        .group_by(Feedback.dish_id)
+        .having(func.count() >= k_floor)
+        .subquery()
+    )
     q = (select(Feedback, Dish.name).join(Dish, Dish.id == Feedback.dish_id)
+         .join(eligible_dishes, eligible_dishes.c.dish_id == Feedback.dish_id)
          .where(Feedback.canteen_id == canteen_id, Feedback.text.is_not(None))
          .order_by(Feedback.service_date.desc(), Feedback.created_at.desc()).limit(limit))
     if dish_id:

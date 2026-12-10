@@ -42,7 +42,8 @@ STANDARD_PORTION_KG = 0.25
 def portions_for(qty: float, unit: str, portion_kg: float) -> float:
     if unit == "plates":
         return qty
-    return qty * portion_kg / STANDARD_PORTION_KG
+    kg = qty if unit in ("kg", "litres") else qty * portion_kg
+    return kg / STANDARD_PORTION_KG
 
 
 def add_event(db: Session, inc: SurplusIncident, kind: str, message: str, actor: str = "system", **data) -> None:
@@ -61,7 +62,7 @@ def surplus_threshold(db: Session, canteen_id: uuid.UUID, cfg: dict) -> dict:
             text(
                 """
                 SELECT percentile_cont(0.95) WITHIN GROUP (ORDER BY kg) FROM (
-                  SELECT sum(l.unserved_qty * d.portion_kg) AS kg
+                  SELECT sum(l.unserved_qty * CASE WHEN d.unit IN ('kg', 'litres') THEN 1.0 ELSE d.portion_kg END) AS kg
                   FROM service_logs l JOIN dishes d ON d.id = l.dish_id
                   WHERE l.canteen_id = :c AND l.service_date >= current_date - 90
                   GROUP BY l.service_date, l.meal) s
@@ -152,9 +153,18 @@ def create_incident(
         add_event(db, inc, "safety", "Not safe to give to people: " + "; ".join(assessment.reasons)
                   + ". Look for an animal shelter, gaushala or compost site instead.")
         return inc
+    safe_items = [r for r in rows if r["route"] == "people"]
+    excluded_items = [r for r in rows if r["route"] != "people"]
+    if excluded_items:
+        inc.total_portions = round(sum(float(r["portions"]) for r in safe_items))
+        inc.total_kg = round(sum(float(r["kg"]) for r in safe_items), 1)
     left = int(assessment.minutes_left)
-    add_event(db, inc, "safety", f"Safety check passed: safe for about {left // 60} h {left % 60} min",
-              safe_until=inc.safe_until.isoformat() if inc.safe_until else None)
+    msg = f"Safety check passed: safe for about {left // 60} h {left % 60} min"
+    if excluded_items:
+        excluded_names = ", ".join(r["name"] for r in excluded_items)
+        reasons = "; ".join(assessment.reasons)
+        msg += f". Excluded unsafe item(s) ({excluded_names}: {reasons}) from human donation totals."
+    add_event(db, inc, "safety", msg, safe_until=inc.safe_until.isoformat() if inc.safe_until else None)
     if inc.safe_until:
         jobs.enqueue(db, "surplus_expiry", {"incident_id": str(inc.id)}, tenant_id=tenant.id, run_at=inc.safe_until,
                      dedupe_key=f"expiry:{inc.id}")
@@ -189,15 +199,20 @@ def agree(db: Session, inc: SurplusIncident, *, place: dict, portions: float, co
     left = remaining_portions(db, inc)
     if portions <= 0:
         raise Unprocessable("Enter how many portions they will take.")
+    if left <= 0:
+        raise Conflict("All portions have already been allocated.", code="over_allocated")
     if portions > left + 0.5:
         raise Conflict(f"Only {left:.0f} portions are still unallocated.", code="over_allocated")
+    allocated = round(min(portions, left), 1)
+    if allocated <= 0:
+        raise Conflict("All portions have already been allocated.", code="over_allocated")
     kind = place.get("kind") if place.get("kind") in P.KINDS else "ngo"
     if inc.route == "divert" and P.KINDS[kind].route == "people":
         raise Unprocessable("This food is not safe for people any more. Choose an animal shelter, gaushala or compost site.")
     d = Donation(
         tenant_id=inc.tenant_id, incident_id=inc.id, place_ref=str(place["ref"])[:80], place_name=str(place["name"])[:200],
         place_kind=kind, place_lat=place.get("lat"), place_lon=place.get("lon"), place_phone=place.get("phone"),
-        place_address=place.get("address"), distance_km=place.get("distance_km"), portions=round(min(portions, left), 1),
+        place_address=place.get("address"), distance_km=place.get("distance_km"), portions=allocated,
         status="agreed", contact_method=contact_method, contact_name=contact_name, notes=notes, created_by=actor_id,
     )
     db.add(d)
@@ -233,7 +248,9 @@ def hand_over(db: Session, inc: SurplusIncident, donation_id: uuid.UUID, *, weig
     return d
 
 
-def fell_through(db: Session, inc: SurplusIncident, donation_id: uuid.UUID, *, reason: str | None, actor: str) -> Donation:
+def fell_through(db: Session, inc: SurplusIncident, donation_id: uuid.UUID, *, reason: str | None, actor: str,
+                 now: datetime | None = None) -> Donation:
+    now = now or datetime.now(UTC)
     d = _donation(db, inc, donation_id)
     if d.status != "agreed":
         raise Conflict("Only an agreed donation can fall through.")
@@ -246,6 +263,13 @@ def fell_through(db: Session, inc: SurplusIncident, donation_id: uuid.UUID, *, r
         Donation.incident_id == inc.id, Donation.status.in_(["agreed", "handed_over"]))).scalar_one()
     if inc.status == "arranged" and pending == 0:
         transition(inc, "open")
+        if inc.route == "people" and inc.safe_until and inc.safe_until <= now:
+            inc.route = "divert"
+            inc.items = [{**i, "route": "divert"} for i in inc.items]
+            inc.total_portions = round(sum(float(i.get("portions", 0)) for i in inc.items))
+            inc.total_kg = round(sum(float(i.get("kg", 0)) for i in inc.items), 1)
+            add_event(db, inc, "safe_window",
+                      "The safe window already passed. Switched to animal feed or compost now that pickup fell through.")
     return d
 
 
@@ -324,14 +348,17 @@ def cancel(db: Session, inc: SurplusIncident, reason: str, actor: str) -> None:
 def share_text(tenant: Tenant, canteen: Canteen, inc: SurplusIncident) -> str:
     """The message staff send by WhatsApp or read out on the phone."""
     zone = tz(tenant.timezone)
-    food = ", ".join(f"{i['name']} ({i['qty']:g} {i['unit']})" for i in inc.items if i.get("route", inc.route) == inc.route)
+    matching = [i for i in inc.items if i.get("route", inc.route) == inc.route]
+    food = ", ".join(f"{i['name']} ({i['qty']:g} {i['unit']})" for i in matching)
     if inc.route == "people":
+        portions = round(sum(float(i.get("portions", 0)) for i in matching)) if matching else round(inc.total_portions)
         until = inc.safe_until.astimezone(zone).strftime("%H:%M") if inc.safe_until else "soon"
         return (f"Namaste, this is the kitchen at {canteen.name}, {tenant.name}. We have about "
-                f"{inc.total_portions:.0f} portions of freshly cooked food left today: {food}. It is safe to eat until "
+                f"{portions:.0f} portions of freshly cooked food left today: {food}. It is safe to eat until "
                 f"{until}. Could you collect some or all of it from {inc.pickup_point or canteen.name}? Please bring "
                 f"clean, covered containers. Thank you.")
-    return (f"Namaste, this is the kitchen at {canteen.name}, {tenant.name}. We have about {inc.total_kg:.0f} kg of "
+    kg = sum(float(i.get("kg", 0)) for i in matching) if matching else inc.total_kg
+    return (f"Namaste, this is the kitchen at {canteen.name}, {tenant.name}. We have about {kg:.0f} kg of "
             f"cooked food that is no longer fit for people ({food}). Could you use it for animal feed or compost? "
             f"Pickup from {inc.pickup_point or canteen.name}.")
 

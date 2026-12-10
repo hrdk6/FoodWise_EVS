@@ -2,20 +2,23 @@
 
 from __future__ import annotations
 
+import ipaddress
 import secrets
 import uuid
 from datetime import datetime
+from urllib.parse import urlparse
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 
 from foodwise.api.common import Ok
+from foodwise.config import get_settings
 from foodwise.core import audit
 from foodwise.core.deps import Ctx, need
 from foodwise.core.errors import NotFound, Unprocessable
 from foodwise.db.models import Webhook, WebhookDelivery
-from foodwise.services.webhooks import EVENTS, emit
+from foodwise.services.webhooks import EVENTS, emit_for
 
 router = APIRouter(prefix="/webhooks", tags=["webhooks"])
 
@@ -36,8 +39,24 @@ class WebhookIn(BaseModel):
     @field_validator("url")
     @classmethod
     def _https(cls, v: str) -> str:
-        if not v.startswith(("https://", "http://localhost", "http://127.0.0.1")):
-            raise ValueError("Webhook URLs must use https.")
+        parsed = urlparse(v)
+        host = (parsed.hostname or "").lower()
+        if not host:
+            raise ValueError("Webhook URL must include a host.")
+        is_local = host in ("localhost", "127.0.0.1", "::1")
+        if get_settings().env == "production":
+            if parsed.scheme != "https" or is_local:
+                raise ValueError("Webhook URLs must use https and a public host.")
+            try:
+                ip = ipaddress.ip_address(host)
+                if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast:
+                    raise ValueError("Webhook URLs cannot target private or internal IP addresses.")
+            except ValueError as exc:
+                if "private" in str(exc):
+                    raise
+        else:
+            if not (parsed.scheme == "https" or (parsed.scheme == "http" and is_local)):
+                raise ValueError("Webhook URLs must use https.")
         return v
 
     @field_validator("events")
@@ -94,6 +113,6 @@ def test(hook_id: uuid.UUID, ctx: Ctx = Depends(need("webhooks:manage"))) -> Ok:
         raise NotFound("Webhook not found.")
     if not h.is_active:
         raise Unprocessable("Turn the webhook on before testing it.")
-    emit(ctx.db, ctx.tenant_id, h.events[0] if h.events else "forecast.generated", {"test": True})
+    emit_for(ctx.db, h, h.events[0] if h.events else "forecast.generated", {"test": True})
     ctx.db.commit()
     return Ok(message="Test delivery queued.")

@@ -16,7 +16,6 @@ from dataclasses import dataclass, field
 
 import numpy as np
 import pandas as pd
-from scipy.optimize import nnls
 
 from foodwise.domain.newsvendor import QUANTILE_LEVELS, quantile_at
 from foodwise.ml import zoo
@@ -45,9 +44,12 @@ def make_folds(dates: pd.Series, n_folds: int, horizon_days: int, min_train_days
     folds = []
     for k in range(n_folds, 0, -1):
         start = end - pd.Timedelta(days=horizon_days * k)
+        fold_end = start + pd.Timedelta(days=horizon_days)
         if (unique < start).sum() < min_train_days:
             continue
-        folds.append(Fold(len(folds), start, start + pd.Timedelta(days=horizon_days)))
+        if not ((unique >= start) & (unique < fold_end)).any():
+            continue
+        folds.append(Fold(len(folds), start, fold_end))
     assert_time_ordered(folds, dates)
     return folds
 
@@ -148,7 +150,7 @@ def run_candidates(
     results: dict[str, CandidateResult] = {}
     for name in names:
         res = CandidateResult(name, np.full(len(frame), np.nan))
-        if time.perf_counter() - t_start > budget_s and name not in zoo.BASELINES:
+        if time.perf_counter() - t_start > budget_s:
             res.skipped = True
             res.error = "skipped: training time budget reached"
             results[name] = res
@@ -158,6 +160,8 @@ def run_candidates(
             for fold in folds:
                 train = fold.train_mask(dates) & y_known
                 test = fold.test_mask(dates)
+                if not train.any() or not test.any():
+                    continue
                 model = zoo.make(name, spec)
                 tr = frame[train]
                 model.fit(tr, sample_weights(tr))
@@ -165,59 +169,17 @@ def run_candidates(
                 res.oof[test] = model.predict(frame[test])
             for fold in folds:
                 mask = fold.test_mask(dates) & y_known & ~frame["sold_out"].to_numpy(dtype=bool)
-                res.fold_wape.append(wape(frame["demand"].to_numpy()[mask], res.oof[mask]))
+                if not mask.any():
+                    continue
+                fw = wape(frame["demand"].to_numpy()[mask], res.oof[mask])
+                if np.isfinite(fw):
+                    res.fold_wape.append(fw)
         except Exception as exc:  # noqa: BLE001 - one bad candidate must not sink the run
             log.warning("candidate %s failed: %s", name, exc)
             res.error = str(exc)[:300]
         res.fit_seconds = round(time.perf_counter() - t0, 2)
         results[name] = res
     return results
-
-
-def blend(results: dict[str, CandidateResult], frame: pd.DataFrame, folds: list[Fold], top: int = 3) -> CandidateResult | None:
-    """Non-negative blend of the best learned models. Weights for fold k are fitted on earlier
-    folds only, so the blend's out-of-fold score is honest."""
-    dates = frame["service_date"]
-    uncensored = frame["demand"].notna().to_numpy() & ~frame["sold_out"].to_numpy(dtype=bool)
-    ranked = sorted(
-        (r for r in results.values() if r.error is None and not r.skipped and r.name not in zoo.BASELINES),
-        key=lambda r: np.nanmean(r.fold_wape),
-    )[:top]
-    if len(ranked) < 2 or len(folds) < 2:
-        return None
-    y = frame["demand"].to_numpy(dtype=float)
-    oof = np.full(len(frame), np.nan)
-    fold_wape = []
-    for fold in folds:
-        test = fold.test_mask(dates)
-        prev = np.zeros(len(frame), dtype=bool)
-        for f in folds:
-            if f.test_end <= fold.test_start:
-                prev |= f.test_mask(dates)
-        w = _nnls_weights([r.oof for r in ranked], y, prev & uncensored)
-        oof[test] = np.sum([wi * r.oof[test] for wi, r in zip(w, ranked, strict=True)], axis=0)
-        m = test & uncensored
-        fold_wape.append(wape(y[m], oof[m]))
-    all_mask = np.zeros(len(frame), dtype=bool)
-    for f in folds:
-        all_mask |= f.test_mask(dates)
-    final_w = _nnls_weights([r.oof for r in ranked], y, all_mask & uncensored)
-    return CandidateResult("ensemble", oof, fold_wape, sum(r.fit_seconds for r in ranked), weights=final_w,
-                           members=[r.name for r in ranked])
-
-
-def _nnls_weights(preds: list[np.ndarray], y: np.ndarray, mask: np.ndarray) -> list[float]:
-    if mask.sum() < 20:
-        return [1.0 / len(preds)] * len(preds)
-    a = np.column_stack([p[mask] for p in preds])
-    w, _ = nnls(a, y[mask])
-    if w.sum() <= 0:
-        return [1.0 / len(preds)] * len(preds)
-    w = w / w.sum()
-    # Shrink toward equal weights when evidence is thin, so a short history cannot overfit the blend.
-    trust = min(1.0, mask.sum() / 1500)
-    w = trust * w + (1 - trust) / len(preds)
-    return [round(float(x), 4) for x in w]
 
 
 @dataclass
@@ -257,7 +219,8 @@ def score(
             prev |= f.test_mask(dates)
         cal = Calibrator.fit(y[prev & ok], res.oof[prev & ok], meals[prev & ok])
         test = fold.test_mask(dates) & np.isfinite(res.oof)
-        q_all[test] = cal.quantiles(res.oof[test], meals[test])
+        if test.any():
+            q_all[test] = cal.quantiles(res.oof[test], meals[test])
     iv = ok & np.isfinite(q_all[:, 0])
     holdout = folds[-1].test_mask(dates) & ok
 
@@ -295,21 +258,17 @@ def score(
             }
         )
     calibrator = Calibrator.fit(y[ok], res.oof[ok], meals[ok])
-    return Scored(res.name, metrics, [round(x, 4) for x in res.fold_wape], calibrator, q_all)
+    return Scored(res.name, metrics, [round(x, 4) for x in res.fold_wape if np.isfinite(x)], calibrator, q_all)
 
 
 def check_gates(
     cand: Scored,
-    best_baseline: Scored,
     champion: Scored | None,
     cfg: dict,
     tier_allows: bool,
 ) -> list[dict]:
-    m, b = cand.metrics, best_baseline.metrics
+    m = cand.metrics
     gates = []
-    skill = 1 - m["wape"] / b["wape"] if b["wape"] else 0.0
-    gates.append({"gate": "beats_baseline", "passed": skill >= cfg["min_skill_vs_baseline"],
-                  "detail": f"{skill:+.1%} WAPE vs {best_baseline.name} (needs {cfg['min_skill_vs_baseline']:+.0%})"})
     if champion is not None and champion.name != cand.name:
         cw, cm = champion.metrics["wape"], float(np.nanmedian(champion.fold_wape))
         ok = m["wape"] <= cw and float(np.nanmedian(cand.fold_wape)) <= cm

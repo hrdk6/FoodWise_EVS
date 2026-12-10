@@ -49,6 +49,7 @@ type Dish = Schemas["SessionDish"];
 function DishCard({ token, dish, lang, t }: { token: string; dish: Dish; lang: string; t: (k: StringKey) => string }) {
   const toast = useToast();
   const [rating, setRating] = useState<number | null>(dish.my_rating ?? null);
+  const [saved, setSaved] = useState<boolean>(dish.my_rating != null);
   const [aspects, setAspects] = useState<Record<string, -1 | 1>>({});
   const [portion, setPortion] = useState<"too_much" | "right" | "too_little" | null>(null);
   const [text, setText] = useState("");
@@ -60,6 +61,7 @@ function DishCard({ token, dish, lang, t }: { token: string; dish: Dish; lang: s
   const submit = async (r: number, extra?: Partial<Schemas["FeedbackIn"]>) => {
     try {
       await send.mutateAsync({ token, dish_id: dish.id, rating: r, aspects, portion, text: text || null, ...extra });
+      setSaved(true);
       return true;
     } catch (e) {
       toast("error", e instanceof ApiError ? e.message : "Couldn't send. Try again.");
@@ -67,9 +69,13 @@ function DishCard({ token, dish, lang, t }: { token: string; dish: Dish; lang: s
     }
   };
   const tap = async (r: number) => {
+    const polarityChanged = rating !== null && (rating <= 3) !== (r <= 3);
+    const nextAspects = polarityChanged ? {} : aspects;
+    if (polarityChanged) setAspects({});
     setRating(r);
+    setSent(false);
     setMore(r <= 3);
-    await submit(r);
+    await submit(r, { aspects: nextAspects });
   };
   const name = lang === "hi" && dish.name_hi ? dish.name_hi : dish.name;
   return (
@@ -81,7 +87,7 @@ function DishCard({ token, dish, lang, t }: { token: string; dish: Dish; lang: s
             {name}
           </p>
         </div>
-        {rating ? (
+        {saved ? (
           <span className="inline-flex items-center gap-1 text-sm text-leaf">
             <Check className="size-4" aria-hidden /> {t("sent")}
           </span>

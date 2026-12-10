@@ -106,7 +106,7 @@ def create_app() -> FastAPI:
         allow_origins=settings.cors_origins,
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-        allow_headers=["Authorization", "Content-Type", "X-Request-ID", "Idempotency-Key", "X-Device-ID"],
+        allow_headers=["Authorization", "Content-Type", "X-Request-ID", "Idempotency-Key", "X-Device-ID", "X-Foodwise-CSRF"],
     )
 
     @app.middleware("http")
@@ -115,11 +115,25 @@ def create_app() -> FastAPI:
         request_id_var.set(rid)
         tenant_id_var.set(None)
         start = time.perf_counter()
-        if int(request.headers.get("content-length") or 0) > 12 * 1024 * 1024:
+        raw_len = request.headers.get("content-length")
+        if raw_len:
             from fastapi.responses import JSONResponse
 
-            return JSONResponse({"error": {"code": "too_large", "message": "Request body is larger than 12 MB."}},
-                                status_code=413)
+            try:
+                content_len = int(raw_len)
+            except ValueError:
+                return JSONResponse(
+                    {"error": {"code": "bad_request", "message": "Invalid Content-Length header."}},
+                    status_code=400,
+                )
+            if content_len < 0:
+                return JSONResponse(
+                    {"error": {"code": "bad_request", "message": "Invalid Content-Length header."}},
+                    status_code=400,
+                )
+            if content_len > 12 * 1024 * 1024:
+                return JSONResponse({"error": {"code": "too_large", "message": "Request body is larger than 12 MB."}},
+                                    status_code=413)
         response = await call_next(request)
         elapsed = time.perf_counter() - start
         route = request.scope.get("route")

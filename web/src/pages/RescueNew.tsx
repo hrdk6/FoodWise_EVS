@@ -23,7 +23,7 @@ export default function RescueNew() {
   const nav = useNavigate();
   const toast = useToast();
   const day = params.get("date") ?? today;
-  const sheet = useSheet(canteen?.id);
+  const sheet = useSheet(canteen?.id, day);
   const meals = canteen?.meals ?? [];
   const [meal, setMeal] = useState(params.get("meal") ?? "");
   const draft = useIncidentDraft(canteen?.id, day, meal || undefined);
@@ -34,7 +34,11 @@ export default function RescueNew() {
   const [belowThreshold, setBelowThreshold] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!meal && meals.length) {
+    if (!meals.length) {
+      if (meal) setMeal("");
+      return;
+    }
+    if (!meal || !meals.some((m) => m.key === meal)) {
       const serving = sheet.data?.meals.find((m) => m.status === "serving" || m.status === "done");
       setMeal(serving?.key ?? meals[0].key);
     }
@@ -60,11 +64,14 @@ export default function RescueNew() {
   const dishName = (id: string) => dishes.data?.find((d) => d.id === id);
   const photo = useDishLookup();
   const choices = menuDishes.length ? menuDishes.map((d) => ({ id: d.dish_id, name: d.name })) : (dishes.data ?? []).map((d) => ({ id: d.id, name: d.name }));
-  const valid = items.length > 0 && items.every((i) => i.dish_id && Number(i.qty) > 0);
+  const valid =
+    items.length > 0 &&
+    items.every((i) => i.dish_id && Number(i.qty) > 0 && /^\d{2}:\d{2}$/.test(i.cooked));
 
   const submit = async (force = false) => {
     if (!canteen) return;
     try {
+      const [y, mo, da] = day.split("-").map(Number);
       const inc = await create.mutateAsync({
         canteen_id: canteen.id,
         trigger: params.get("meal") ? "end_of_service" : "manual",
@@ -73,7 +80,7 @@ export default function RescueNew() {
         force,
         items: items.map((i) => {
           const [h, m] = i.cooked.split(":").map(Number);
-          const cooked = new Date();
+          const cooked = Number.isFinite(y) && Number.isFinite(mo) && Number.isFinite(da) ? new Date(y, mo - 1, da, h, m, 0, 0) : new Date();
           cooked.setHours(h, m, 0, 0);
           return { dish_id: i.dish_id, qty: Number(i.qty), storage: i.storage, cooked_at: cooked.toISOString() };
         }),

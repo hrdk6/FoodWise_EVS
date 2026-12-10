@@ -31,6 +31,9 @@ STATUS_MAP = {
 
 
 def upgrade() -> None:
+    # Ensure FORCE ROW LEVEL SECURITY does not hide rows during data migration.
+    op.execute("SELECT set_config('app.bypass_rls', 'on', true)")
+
     # ------------------------------------------------------------------ accounts
     op.execute("DELETE FROM users WHERE role = 'partner_coordinator'")
     op.execute("UPDATE users SET role = 'admin' WHERE role = 'platform_admin'")

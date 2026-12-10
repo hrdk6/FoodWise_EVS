@@ -272,6 +272,7 @@ export default function Feedback() {
   const summary = useFeedbackSummary(canteen?.id, Number(days));
   const [qr, setQr] = useState(false);
   const s = summary.data;
+  if (!canteen) return <EmptyState title="No canteen yet">Add a canteen to see student feedback.</EmptyState>;
   return (
     <div>
       <PageHeader
@@ -297,6 +298,8 @@ export default function Feedback() {
               <Skeleton className="h-96 w-full" />
             ) : summary.error ? (
               <ErrorState error={summary.error} retry={() => summary.refetch()} />
+            ) : !s ? (
+              <p className="rim px-5 py-6 text-base text-muted">No feedback yet.</p>
             ) : (
               <>
                 <div className="mb-2 flex flex-wrap gap-x-5 gap-y-1">
@@ -306,8 +309,8 @@ export default function Feedback() {
                   <LegendItem color={C.turmeric} kind="bar" label="Disliked" />
                 </div>
                 <ul className="rim divide-y divide-rim">
-                  {s!.dishes.map((d) => (
-                    <DishRow key={d.dish_id} d={d} mean={s!.canteen_mean ?? null} />
+                  {s.dishes.map((d) => (
+                    <DishRow key={d.dish_id} d={d} mean={s.canteen_mean ?? null} />
                   ))}
                 </ul>
               </>

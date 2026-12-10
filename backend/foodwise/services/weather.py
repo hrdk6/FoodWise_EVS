@@ -4,10 +4,12 @@ canteen's own climatology for that month. Stored per canteen and day so forecast
 from __future__ import annotations
 
 import logging
+import uuid
 from datetime import date
 
 import httpx
 from sqlalchemy import extract, func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from foodwise.config import get_settings
@@ -60,15 +62,22 @@ def ensure_weather(db: Session, tenant_id, canteen: Canteen, day: date, tz_name:
         ).one()
         temp = float(row[0]) if row[0] is not None else 27.0
         rain = float(row[1]) if row[1] is not None else 0.2
-    wd = WeatherDay(
-        tenant_id=tenant_id,
-        canteen_id=canteen.id,
-        day=day,
-        temp_c=round(temp, 1),
-        rain_prob=round(rain, 2),
-        condition=_condition(rain),
-        source=source,
+    stmt = (
+        insert(WeatherDay)
+        .values(
+            id=uuid.uuid4(),
+            tenant_id=tenant_id,
+            canteen_id=canteen.id,
+            day=day,
+            temp_c=round(temp, 1),
+            rain_prob=round(rain, 2),
+            condition=_condition(rain),
+            source=source,
+        )
+        .on_conflict_do_nothing(index_elements=["tenant_id", "canteen_id", "day"])
     )
-    db.add(wd)
+    db.execute(stmt)
     db.flush()
-    return wd
+    return db.execute(
+        select(WeatherDay).where(WeatherDay.canteen_id == canteen.id, WeatherDay.day == day)
+    ).scalar_one()

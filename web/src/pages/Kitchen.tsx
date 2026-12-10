@@ -74,7 +74,11 @@ export default function Kitchen() {
 
   const meals = useMemo(() => sheet.data?.meals.filter((m) => m.dishes.length) ?? [], [sheet.data]);
   useEffect(() => {
-    if (!meal && meals.length) {
+    if (!meals.length) {
+      if (meal) setMeal("");
+      return;
+    }
+    if (!meal || !meals.some((m) => m.key === meal)) {
       const serving = meals.find((m) => m.status === "serving");
       const lastDone = [...meals].reverse().find((m) => m.status === "done");
       setMeal((serving ?? lastDone ?? meals[0]).key);

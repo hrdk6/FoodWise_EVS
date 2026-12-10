@@ -13,7 +13,7 @@ from datetime import UTC, date, datetime, timedelta
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
-from sqlalchemy import and_, func, select
+from sqlalchemy import and_, case, func, select
 
 from foodwise.core import audit
 from foodwise.core.deps import Ctx, need
@@ -187,8 +187,13 @@ def bulk_upsert(body: BulkIn, ctx: Ctx = Depends(need("logs:write"))) -> BulkOut
             select(ServiceLog).where(ServiceLog.canteen_id == e.canteen_id, ServiceLog.service_date == e.date,
                                      ServiceLog.meal == e.meal, ServiceLog.dish_id == e.dish_id)
         ).scalar_one_or_none()
+        now = datetime.now(UTC)
+        edited = (
+            (e.edited_at.replace(tzinfo=UTC) if e.edited_at.tzinfo is None else e.edited_at.astimezone(UTC))
+            if e.edited_at else None
+        )
         status = "saved"
-        if existing is not None and e.edited_at and existing.updated_at and existing.updated_at > e.edited_at:
+        if existing is not None and edited and existing.updated_at and existing.updated_at > edited:
             results.append(EntryResult(client_id=e.client_id, status="conflict_resolved",
                                        message="A newer entry from another device was kept."))
             continue
@@ -208,16 +213,17 @@ def bulk_upsert(body: BulkIn, ctx: Ctx = Depends(need("logs:write"))) -> BulkOut
         existing.quality_flags = flags
         if e.footfall is not None:
             existing.footfall = e.footfall
-        existing.updated_at = datetime.now(UTC)
+        existing.updated_at = min(edited, now) if edited else now
         touched.add((e.canteen_id, e.date, e.meal))
         results.append(EntryResult(client_id=e.client_id, status=status, flags=flags))
     ctx.db.flush()
 
     hints = []
     settings = effective_settings(tenant.settings)
+    kg_factor = case((Dish.unit.in_(("kg", "litres")), 1.0), else_=Dish.portion_kg)
     for canteen_id, day, meal in touched:
         kg = ctx.db.execute(
-            select(func.coalesce(func.sum(ServiceLog.unserved_qty * Dish.portion_kg), 0))
+            select(func.coalesce(func.sum(ServiceLog.unserved_qty * kg_factor), 0))
             .join(Dish, Dish.id == ServiceLog.dish_id)
             .where(ServiceLog.canteen_id == canteen_id, ServiceLog.service_date == day, ServiceLog.meal == meal)
         ).scalar_one()
@@ -283,7 +289,7 @@ def waste_by_day(canteen_id: uuid.UUID | None = None, days: int = Query(60, ge=7
                  ctx: Ctx = Depends(need("logs:read"))) -> list[WasteDay]:
     tenant = ctx.db.get(Tenant, ctx.tenant_id)
     since = local_now(tenant.timezone).date() - timedelta(days=days)
-    kg = Dish.portion_kg
+    kg = case((Dish.unit.in_(("kg", "litres")), 1.0), else_=Dish.portion_kg)
     q = (
         select(
             ServiceLog.service_date,
@@ -297,15 +303,18 @@ def waste_by_day(canteen_id: uuid.UUID | None = None, days: int = Query(60, ge=7
         .group_by(ServiceLog.service_date)
         .order_by(ServiceLog.service_date)
     )
+    guided_q = select(Forecast.service_date).where(
+        Forecast.service_date >= since, Forecast.kind.in_(["model", "baseline", "prior"]),
+        Forecast.status.in_(["approved", "overridden"]),
+    )
     if canteen_id:
         ctx.check_canteen(canteen_id)
         q = q.where(ServiceLog.canteen_id == canteen_id)
+        guided_q = guided_q.where(Forecast.canteen_id == canteen_id)
     elif ctx.principal.canteen_ids:
         q = q.where(ServiceLog.canteen_id.in_(ctx.principal.canteen_ids))
-    guided_days = set(ctx.db.execute(
-        select(Forecast.service_date).where(Forecast.service_date >= since, Forecast.kind.in_(["model", "baseline", "prior"]),
-                                            Forecast.status.in_(["approved", "overridden"])).distinct()
-    ).scalars())
+        guided_q = guided_q.where(Forecast.canteen_id.in_(ctx.principal.canteen_ids))
+    guided_days = set(ctx.db.execute(guided_q.distinct()).scalars())
     return [WasteDay(date=d, prepared_kg=round(p or 0, 1), served_kg=round(s or 0, 1), unserved_kg=round(u or 0, 1),
                      plate_waste_kg=round(pw or 0, 1), spoilage_kg=round(sp or 0, 1), sold_out_dishes=so or 0,
                      dishes=n or 0, guided=d in guided_days)

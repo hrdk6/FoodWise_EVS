@@ -56,8 +56,7 @@ type Row = {
 
 function health(r: Row): { level: Level; label: string } {
   const s = r.monitoring.status;
-  if (!r.champion) return { level: "none", label: r.tier === 0 ? "Rule-based (new)" : "No model" };
-  if (r.champion.algorithm === "rule_prior") return { level: "info", label: "Rule-based plan" };
+  if (!r.champion) return { level: "none", label: "No model" };
   if (s === "degraded") return { level: "critical", label: "Degraded" };
   if (s === "drift") return { level: "warning", label: "Input drift" };
   if (r.monitoring.alerts.length) return { level: "warning", label: "Alert" };
@@ -90,8 +89,8 @@ function VersionDialog({ id, onClose }: { id: string; onClose: () => void }) {
                 {(d.data_window as { from?: string }).from ? ` from ${fmtDay((d.data_window as { from: string }).from)} to ${fmtDay((d.data_window as { to: string }).to)}` : ""}. {d.feature_count} features. Stage: {d.stage}.
               </p>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <Kpi label="Backtest error (WAPE)" value={pct(m.wape)} sub={`hold-out ${pct(m.holdout_wape)}`} />
-                <Kpi label="Better than baseline" value={pct(m.skill)} />
+                <Kpi label="Backtest error (WAPE)" value={pct(m.wape)} />
+                <Kpi label="Hold-out error" value={pct(m.holdout_wape)} />
                 <Kpi label="80% range covered" value={pct(m.coverage80, 0)} level={within(m.coverage80, 0.8, 0.05) === "warning" ? "warning" : undefined} />
                 <Kpi label="Bias" value={pct(m.bias)} level={m.bias != null && Math.abs(m.bias) > 0.05 ? "warning" : undefined} />
               </div>
@@ -105,7 +104,7 @@ function VersionDialog({ id, onClose }: { id: string; onClose: () => void }) {
                       <span className="text-sm text-muted">{g.detail}</span>
                     </li>
                   ))}
-                  {!gates.length ? <li className="px-4 py-2 text-sm text-muted">Not gated (baseline or rule-based plan).</li> : null}
+                  {!gates.length ? <li className="px-4 py-2 text-sm text-muted">No promotion gates recorded.</li> : null}
                 </ul>
               </div>
               <div>
@@ -145,8 +144,12 @@ export default function Models() {
   const [picked, setPicked] = useState<string[] | null>(null);
   const rows = (q.data?.rows ?? []) as Row[];
   const canteens = useMemo(() => q.data?.canteens ?? [], [q.data]);
-  const selected = picked ?? canteens.slice(0, 3).map((c) => c.id);
-  const colorOf = (id: string) => PALETTE[canteens.findIndex((c) => c.id === id) % PALETTE.length];
+  const selected = useMemo(() => {
+    const ids = new Set(canteens.map((c) => c.id));
+    const valid = picked ? picked.filter((id) => ids.has(id)) : [];
+    return valid.length ? valid : canteens.slice(0, 3).map((c) => c.id);
+  }, [picked, canteens]);
+  const colorOf = (id: string) => PALETTE[Math.max(0, canteens.findIndex((c) => c.id === id)) % PALETTE.length];
   const series: Record<string, number | string | null>[] = (q.data?.series ?? []).map((p) => ({ ...p, label: fmtDay(p.date as string, { day: "numeric", month: "short" }) }));
 
   if (q.isLoading) return <Skeleton className="h-[480px] w-full" />;
@@ -195,8 +198,8 @@ export default function Models() {
             title="Error per day"
             sub="Lower is better"
             legend={selected.map((id) => {
-              const c = canteens.find((x) => x.id === id)!;
-              return <LegendItem key={id} color={colorOf(id)} label={`${c.name}, ${c.tenant}`} />;
+              const c = canteens.find((x) => x.id === id);
+              return <LegendItem key={id} color={colorOf(id)} label={c ? `${c.name}, ${c.tenant}` : id} />;
             })}
             table={{
               columns: ["Day", ...selected.map((id) => canteens.find((c) => c.id === id)?.name ?? id)],
@@ -282,10 +285,7 @@ export default function Models() {
                   )}
                   {r.champion ? <p className="text-xs text-muted">trained {r.champion.age_days} d ago</p> : null}
                 </td>
-                <td className={tdNum}>
-                  {pct(r.champion?.wape)}
-                  {r.champion?.skill != null ? <p className="text-xs text-muted">+{pct(r.champion.skill, 0)} vs baseline</p> : null}
-                </td>
+                <td className={tdNum}>{pct(r.champion?.wape)}</td>
                 <td className={cx(tdNum, m.live_wape != null && r.champion?.wape != null && m.live_wape > r.champion.wape * 1.5 && "text-chilli")}>{pct(m.live_wape)}</td>
                 <td className={tdNum}>{pct(m.live_coverage80, 0)}</td>
                 <td className={cx(tdNum, m.live_bias != null && Math.abs(m.live_bias) > 0.08 && "text-haldi-deep")}>{pct(m.live_bias)}</td>

@@ -182,6 +182,9 @@ def post_feedback(body: FeedbackIn, request: Request, x_device_id: str | None = 
     s = _session(body.token)
     with tenant_session(s["t"]) as db:
         tenant = db.get(Tenant, uuid.UUID(s["t"]))
+        canteen = db.get(Canteen, uuid.UUID(s["c"]))
+        if tenant is None or canteen is None:
+            raise NotFound("This feedback link is no longer valid.")
         device = _device(tenant.id, x_device_id)
         limiter.hit(f"pub-fb-dev:{device}", 20, 60)
         day = date.fromisoformat(s["d"])
@@ -235,6 +238,8 @@ def post_rsvp(body: RsvpIn, request: Request, x_device_id: str | None = Header(d
     with tenant_session(s["t"]) as db:
         tenant = db.get(Tenant, uuid.UUID(s["t"]))
         canteen = db.get(Canteen, uuid.UUID(s["c"]))
+        if tenant is None or canteen is None:
+            raise NotFound("This feedback link is no longer valid.")
         device = _device(tenant.id, x_device_id)
         slots = _rsvp_slots(db, tenant, canteen, device)
         slot = next((x for x in slots if x.date == body.date and x.meal == body.meal), None)
@@ -262,6 +267,9 @@ def post_vote(body: VoteIn, request: Request, x_device_id: str | None = Header(d
     s = _session(body.token)
     with tenant_session(s["t"]) as db:
         tenant = db.get(Tenant, uuid.UUID(s["t"]))
+        canteen = db.get(Canteen, uuid.UUID(s["c"]))
+        if tenant is None or canteen is None:
+            raise NotFound("This feedback link is no longer valid.")
         device = _device(tenant.id, x_device_id)
         dish = db.get(Dish, body.dish_id)
         if dish is None or dish.name not in VOTE_CANDIDATES:

@@ -27,7 +27,6 @@ type Point = { date: string; actual: number | null; p50: number | null; p10?: nu
 type Trade = { level: number | null; label: string; waste_pct: number; short_rows_pct: number | null; short_units_pct: number | null };
 
 const GATE_LABEL: Record<string, string> = {
-  beats_baseline: "Beats the best baseline",
   beats_champion: "Beats the current champion",
   calibrated: "Ranges are calibrated",
   unbiased: "Not biased",
@@ -214,9 +213,8 @@ export default function ModelVersion() {
         </div>
       </header>
 
-      <div className="mb-8 grid grid-cols-2 gap-6 md:grid-cols-5">
+      <div className="mb-8 grid grid-cols-2 gap-6 md:grid-cols-4">
         <Figure value={fmtPct(metrics.wape as number, 1)} label="Backtest error (WAPE)" />
-        <Figure value={metrics.skill != null ? fmtPct(metrics.skill as number, 0, true) : "–"} label={`Better than ${String(metrics.best_baseline ?? "baseline").replace("_", " ")}`} tone="leaf" />
         <Figure value={metrics.coverage80 != null ? fmtPct(metrics.coverage80 as number) : "–"} label="Actuals inside the 80% range" />
         <Figure value={fmtPct(metrics.bias as number, 1, true)} label="Bias" />
         <Figure value={red?.point != null ? fmtPct(red.point) : "–"} label={red?.lo != null ? `Less waste than by hand (${fmtPct(red.lo)} to ${fmtPct(red.hi)})` : "Less waste than by hand"} tone="leaf" />
@@ -242,7 +240,7 @@ export default function ModelVersion() {
                   </li>
                 );
               })}
-              {!v.gates.length ? <p className="text-base text-muted">This version was not gated (it is a baseline or a rule-based plan).</p> : null}
+              {!v.gates.length ? <p className="text-base text-muted">No promotion gates were recorded for this version.</p> : null}
             </ul>
           </Section>
           {ablation?.message ? (
@@ -256,7 +254,12 @@ export default function ModelVersion() {
           <Section title="Reproducibility">
             <KeyValue
               items={[
-                ["Training data", `${window.from} to ${window.to}, ${fmtNum(window.rows)} dish servings`],
+                [
+                  "Training data",
+                  window.from && window.to
+                    ? `${window.from} to ${window.to}, ${fmtNum(window.rows)} dish servings`
+                    : `${fmtNum(window.days)} days logged`,
+                ],
                 ["Test folds", (window.folds ?? []).map((f) => `${fmtDay(f.test_start, { day: "numeric", month: "short" })}–${fmtDay(f.test_end, { day: "numeric", month: "short" })}`).join(", ")],
                 ["Features", `${v.feature_list.length}, hash ${v.feature_hash}`],
                 ["Seed", String(v.seed)],

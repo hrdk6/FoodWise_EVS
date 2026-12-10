@@ -1,7 +1,8 @@
 """Training pipeline for one canteen.
 
-    validated logs -> as-of features -> walk-forward folds -> candidate zoo -> ensemble
-    -> conformal calibration -> promotion gates -> register (champion / challenger / rejected)
+    validated logs -> as-of features -> walk-forward folds -> candidate models
+    (Linear regression, Ridge regression, Elastic net, LightGBM) -> conformal calibration
+    -> promotion gates -> register (champion / challenger / rejected)
 
 The first model a canteen gets becomes champion directly (there is nothing to shadow against).
 Later winners become challengers that must also win a live shadow period before promotion.
@@ -17,6 +18,7 @@ from datetime import UTC, date, datetime, timedelta
 
 import numpy as np
 import pandas as pd
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from foodwise.config import get_settings
@@ -27,12 +29,10 @@ from foodwise.domain.newsvendor import QUANTILE_LEVELS, critical_ratio
 from foodwise.domain.readiness import readiness
 from foodwise.domain.settings import effective_settings
 from foodwise.ml import registry, zoo
-from foodwise.ml.conformal import Calibrator
 from foodwise.ml.data import dishes_frame, history_frame, inputs_for
 from foodwise.ml.features import FeatureSpec, build
 from foodwise.ml.selection import (
     Scored,
-    blend,
     check_gates,
     make_folds,
     recommended,
@@ -51,13 +51,8 @@ def canteen_costs(tenant_settings: dict, canteen: Canteen) -> dict:
     return costs
 
 
-def _fit_final(name: str, frame: pd.DataFrame, spec: FeatureSpec, members: list[str] | None,
-               weights: list[float] | None) -> zoo.ZooModel:
+def _fit_final(name: str, frame: pd.DataFrame, spec: FeatureSpec) -> zoo.ZooModel:
     w = sample_weights(frame)
-    if name == "ensemble":
-        fitted = [zoo.make(m, spec).fit(frame, w) for m in members or []]
-        ens = zoo.Ensemble("ensemble", spec, members=fitted, weights=list(weights or []))
-        return ens
     return zoo.make(name, spec).fit(frame, w)
 
 
@@ -121,8 +116,8 @@ def train_canteen(
         version = registry.next_version(db, canteen_id)
         current = registry.champion(db, canteen_id)
 
-        if tier == 0 or len(hist) < 40:
-            return _register_prior(db, tenant_id, canteen, version, tier, days, current)
+        if days < 4 or len(hist) < 12:
+            return {"stage": "unchanged", "tier": tier, "message": "Not enough history to train yet (needs at least 4 days of logs)."}
 
         step("Building features", 0.12)
         start = hist["service_date"].min().date()
@@ -134,42 +129,38 @@ def train_canteen(
         folds = make_folds(
             frame["service_date"],
             n_folds=4 if tier >= 2 else 2,
-            horizon_days=14 if tier >= 2 else 7,
-            min_train_days=28 if tier >= 2 else 10,
+            horizon_days=14 if tier >= 2 else (7 if tier == 1 else 3),
+            min_train_days=28 if tier >= 2 else (10 if tier == 1 else 4),
         )
         if not folds:
-            return _register_prior(db, tenant_id, canteen, version, tier, days, current)
+            return {"stage": "unchanged", "tier": tier, "message": "Not enough history to build walk-forward folds yet."}
 
         dishes = dishes_frame(db).set_index("dish_id")
         cost_per_unit = frame["dish_id"].map(dishes["cost_per_unit"]).fillna(30.0).to_numpy(dtype=float)
-        kg = frame["dish_id"].map(dishes["portion_kg"]).fillna(0.3).to_numpy(dtype=float)
+        dish_unit = frame["dish_id"].map(dishes["unit"]).fillna("plates")
+        kg = np.where(dish_unit.isin(["kg", "litres"]), 1.0, frame["dish_id"].map(dishes["portion_kg"]).fillna(0.3)).astype(float)
         ratio = float(costs["shortage_to_waste_ratio"])
 
         names = zoo.candidates_for_tier(tier, has_footfall)
         step(f"Backtesting {len(names)} models", 0.2)
         results = run_candidates(frame, names, folds, spec, budget)
-        if tier >= 2:
-            step("Blending an ensemble", 0.7)
-            ens = blend(results, frame, folds)
-            if ens is not None:
-                results["ensemble"] = ens
 
         step("Scoring and calibrating", 0.78)
         scored: dict[str, Scored] = {
             n: score(r, frame, folds, cr, cost_per_unit, ratio)
             for n, r in results.items()
-            if r.error is None and not r.skipped
+            if r.error is None and not r.skipped and np.isfinite(r.oof).any()
         }
-        baselines = [s for n, s in scored.items() if n in zoo.BASELINES]
-        best_baseline = min(baselines, key=lambda s: s.metrics["wape"])
-        champ_scored = scored.get(current.algorithm) if current else None
+        if not scored:
+            raise RuntimeError("No candidate model completed backtesting.")
+
+        replacing_legacy = current is None or current.algorithm not in zoo.MODELS
+        champ_scored = scored.get(current.algorithm) if (current and not replacing_legacy) else None
 
         gates: dict[str, list[dict]] = {}
         passing: list[str] = []
         for name, s in scored.items():
-            if name in zoo.BASELINES:
-                continue
-            gates[name] = check_gates(s, best_baseline, champ_scored, settings["models"], tier_allows=True)
+            gates[name] = check_gates(s, champ_scored, settings["models"], tier_allows=True)
             if all(g["passed"] for g in gates[name]):
                 passing.append(name)
         winner = min(passing, key=lambda n: scored[n].metrics["wape"]) if passing else None
@@ -181,22 +172,33 @@ def train_canteen(
                 inputs, winner, results, scored, folds, cr, cost_per_unit, ratio, budget, spec, frame
             )
 
-        chosen = winner or (None if current else best_baseline.name)
-        best_learned = min(
-            (n for n in scored if n not in zoo.BASELINES), key=lambda n: scored[n].metrics["wape"], default=None
-        )
-        record_name = chosen or best_learned or best_baseline.name
+        best_model = min(scored, key=lambda n: scored[n].metrics["wape"])
+        chosen = winner or (best_model if replacing_legacy else None)
+        record_name = chosen or best_model
         res = results[record_name]
 
         step("Fitting the final model", 0.9)
-        model = _fit_final(record_name, frame, spec, res.members, res.weights)
+        model = _fit_final(record_name, frame, spec)
         artifact = registry.Artifact(record_name, model, spec, scored[record_name].calibrator)
         uri = registry.save_artifact(tenant_id, canteen_id, version, artifact)
 
         now = datetime.now(UTC)
-        if chosen and current is None:
+        if chosen and replacing_legacy:
+            if current is not None:
+                current.stage = "retired"
+                current.retired_at = now
+            db.execute(
+                update(ModelVersion)
+                .where(ModelVersion.canteen_id == canteen_id, ModelVersion.stage == "challenger")
+                .values(stage="retired", retired_at=now)
+            )
             stage, promoted = "champion", now
         elif winner:
+            db.execute(
+                update(ModelVersion)
+                .where(ModelVersion.canteen_id == canteen_id, ModelVersion.stage == "challenger")
+                .values(stage="retired", retired_at=now)
+            )
             stage, promoted = "challenger", None
         else:
             stage, promoted = "rejected", None
@@ -206,7 +208,6 @@ def train_canteen(
             s = scored.get(name)
             status = (
                 "skipped" if r.skipped else "failed" if r.error else
-                "baseline" if name in zoo.BASELINES else
                 "selected" if name == record_name and stage != "rejected" else
                 "passed" if name in passing else "failed_gates"
             )
@@ -220,8 +221,8 @@ def train_canteen(
                 "fit_seconds": r.fit_seconds,
                 "gates": gates.get(name, []),
                 "error": r.error,
-                "members": r.members,
-                "weights": r.weights,
+                "members": None,
+                "weights": None,
             })
         leaderboard.sort(key=lambda e: (e["metrics"].get("wape") is None, e["metrics"].get("wape") or 9))
 
@@ -231,13 +232,10 @@ def train_canteen(
             canteen_id=canteen_id,
             version=version,
             algorithm=record_name,
-            framing="two_stage" if record_name in ("two_stage", "holt_winters") else "direct",
+            framing="direct",
             stage=stage,
             tier=tier,
             metrics={**sc.metrics, "fold_wape": sc.fold_wape, "critical_ratio": round(cr, 3),
-                     "best_baseline": best_baseline.name, "best_baseline_wape": best_baseline.metrics["wape"],
-                     "skill": round(1 - sc.metrics["wape"] / best_baseline.metrics["wape"], 4)
-                     if best_baseline.metrics["wape"] else None,
                      "by_meal": _by_meal(frame, res.oof),
                      "tradeoff": _tradeoff(frame, sc.q)},
             leaderboard=leaderboard,
@@ -315,9 +313,8 @@ def _feedback_ablation(inputs, winner, results, scored, folds, cr, cost_per_unit
     spec_fb = FeatureSpec(use_feedback=True)
     frame_fb = build(inputs, spec_fb)
     frame_fb = frame_fb[frame_fb["demand"].notna()].reset_index(drop=True)
-    names = results[winner].members if winner == "ensemble" else [winner]
-    res_fb = run_candidates(frame_fb, list(names or []), folds, spec_fb, budget)
-    cand = blend(res_fb, frame_fb, folds) if winner == "ensemble" else res_fb.get(winner)
+    res_fb = run_candidates(frame_fb, [winner], folds, spec_fb, budget)
+    cand = res_fb.get(winner)
     if cand is None or cand.error:
         return {"tested": False, "message": "Feedback features could not be tested this run."}, spec, frame, scored
     s_fb = score(cand, frame_fb, folds, cr, cost_per_unit, ratio)
@@ -341,27 +338,6 @@ def _feedback_ablation(inputs, winner, results, scored, folds, cr, cost_per_unit
         scored[winner] = s_fb
         return ablation, spec_fb, frame_fb, scored
     return ablation, spec, frame, scored
-
-
-def _register_prior(db: Session, tenant_id, canteen: Canteen, version: int, tier: int, days: int,
-                    current: ModelVersion | None) -> dict:
-    """Tier 0: a labelled rule-based plan. Never presented as a learned model."""
-    if current is not None:
-        return {"stage": "unchanged", "tier": tier, "message": "Not enough history to train yet."}
-    spec = FeatureSpec()
-    artifact = registry.Artifact("rule_prior", zoo.make("rule_prior", spec), spec, Calibrator.fit([], [], []))
-    uri = registry.save_artifact(tenant_id, canteen.id, version, artifact)
-    mv = ModelVersion(
-        tenant_id=tenant_id, canteen_id=canteen.id, version=version, algorithm="rule_prior", framing="rule",
-        stage="champion", tier=tier, metrics={"note": "Learning: rule-based plan until 14 days of logs."},
-        leaderboard=[], gates=[], backtest={}, feature_list=spec.columns, feature_hash=spec.hash(),
-        data_window={"days": days}, library_versions=registry.library_versions(), artifact_uri=uri,
-        promoted_at=datetime.now(UTC),
-    )
-    db.add(mv)
-    db.commit()
-    return {"model_version_id": str(mv.id), "version": version, "algorithm": "rule_prior", "stage": "champion",
-            "tier": tier}
 
 
 def promote(db: Session, mv: ModelVersion, reason: str) -> None:

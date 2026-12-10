@@ -25,11 +25,19 @@ export default function Live() {
   const s = live.data;
 
   useEffect(() => {
-    if (!meal && meals.length) setMeal((meals.find((m) => m.status === "serving") ?? meals.find((m) => m.status === "upcoming") ?? meals[0]).key);
+    if (!meals.length) {
+      if (meal) setMeal("");
+      return;
+    }
+    if (!meal || !meals.some((m) => m.key === meal)) {
+      setMeal((meals.find((m) => m.status === "serving") ?? meals.find((m) => m.status === "upcoming") ?? meals[0]).key);
+    }
   }, [meals, meal]);
   useEffect(() => {
     if (s) setRemaining(Object.fromEntries(s.dishes.map((d) => [d.dish_id, d.remaining != null ? String(d.remaining) : ""])));
-  }, [s]);
+    // Only reset inputs when switching sessions or after a checkpoint is saved, not on 30s background refetches.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s?.session_id, s?.checkpoints]);
 
   const run = async (fn: () => Promise<unknown>, ok?: string) => {
     try {
@@ -57,7 +65,7 @@ export default function Live() {
             can("logs:write") ? (
               <div className="flex flex-wrap items-center gap-3">
                 <Segmented label="Meal" value={meal} onChange={setMeal} options={meals.map((m) => ({ value: m.key, label: m.label }))} />
-                <Button variant="primary" icon={<Activity className="size-4" />} busy={start.isPending} onClick={() => run(() => start.mutateAsync({ canteen_id: canteen!.id, meal }), "Tracking started.")}>
+                <Button variant="primary" icon={<Activity className="size-4" />} disabled={!canteen || !meal} busy={start.isPending} onClick={() => run(() => start.mutateAsync({ canteen_id: canteen!.id, meal }), "Tracking started.")}>
                   Start tracking
                 </Button>
               </div>

@@ -7,16 +7,16 @@ from dataclasses import dataclass
 
 TIER_NAMES = {
     0: "Learning",
-    1: "Baseline",
+    1: "Initial models",
     2: "Full model selection",
     3: "Mature",
 }
 
 TIER_GIVES = {
-    0: "Rule-based plan from headcount and portion norms, with wide ranges.",
-    1: "Baselines and regularised linear models.",
-    2: "The full model zoo, with a champion chosen per canteen by backtest.",
-    3: "Semester seasonality, ensembles, and feedback features that prove their worth.",
+    0: "Initial training across Linear regression, Ridge, Elastic net, and LightGBM once 4+ days are logged.",
+    1: "Linear regression, Ridge regression, Elastic net, and LightGBM on recent history.",
+    2: "Full walk-forward backtesting across Linear regression, Ridge regression, Elastic net, and LightGBM.",
+    3: "Full history with semester seasonality and student feedback features that prove their worth.",
 }
 
 

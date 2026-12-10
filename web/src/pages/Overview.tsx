@@ -8,7 +8,7 @@ import { useAuth, useCanteen } from "@/app/auth";
 import { addDays, fmtDay, fmtKg, fmtNum, fmtPct } from "@/lib/format";
 import { C, ChartFrame, LegendItem, TooltipBox, axisProps } from "@/ui/charts";
 import { Countdown } from "@/ui/overlays";
-import { Badge, Button, ErrorState, Meter, Skeleton } from "@/ui/primitives";
+import { Badge, Button, EmptyState, ErrorState, Meter, Skeleton } from "@/ui/primitives";
 
 function TomorrowHero() {
   const { canteen, today } = useCanteen();
@@ -17,7 +17,8 @@ function TomorrowHero() {
   const plan = usePlan(canteen?.id, day);
   if (plan.isLoading) return <Skeleton className="h-40 w-full" />;
   if (plan.error) return <ErrorState error={plan.error} retry={() => plan.refetch()} />;
-  const p = plan.data!;
+  if (!plan.data) return null;
+  const p = plan.data;
   const dishes = p.meals.flatMap((m) => m.dishes);
   const counts = p.counts;
   const total = dishes.length;
@@ -77,7 +78,8 @@ function KitchenToday() {
   const sheet = useSheet(canteen?.id);
   if (sheet.isLoading) return <Skeleton className="h-48 w-full" />;
   if (sheet.error) return <ErrorState error={sheet.error} retry={() => sheet.refetch()} />;
-  const meals = sheet.data!.meals.filter((m) => m.dishes.length);
+  if (!sheet.data) return null;
+  const meals = sheet.data.meals.filter((m) => m.dishes.length);
   return (
     <section aria-labelledby="kitchen-today">
       <div className="mb-3 flex items-baseline justify-between">
@@ -193,7 +195,7 @@ function ModelCard() {
             {champ.label} <span className="text-muted">v{champ.version}</span>
           </p>
           <p className="text-sm text-muted">
-            {mon.live_wape != null ? `${fmtPct(mon.live_wape, 1)} error over the last 4 weeks` : champ.wape != null ? `${fmtPct(champ.wape, 1)} backtest error` : "Rule-based while learning"}
+            {mon.live_wape != null ? `${fmtPct(mon.live_wape, 1)} error over the last 4 weeks` : champ.wape != null ? `${fmtPct(champ.wape, 1)} backtest error` : "Training in progress"}
             {challenger ? `. Challenger v${challenger.version} is in its shadow week.` : ""}
           </p>
           {mon.alerts?.length ? (
@@ -282,6 +284,13 @@ function WasteTrend() {
 
 export default function Overview() {
   const { canteen, today } = useCanteen();
+  if (!canteen) {
+    return (
+      <EmptyState title="No canteen yet">
+        Add a canteen in Settings to see tomorrow's prep plan and today's kitchen log.
+      </EmptyState>
+    );
+  }
   return (
     <div className="flex flex-col gap-8">
       <header>

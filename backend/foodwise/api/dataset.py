@@ -157,7 +157,11 @@ def _features(ctx: Ctx, canteen: Canteen) -> pd.DataFrame:
     n, last = db.execute(
         select(func.count(), func.max(ServiceLog.updated_at)).where(ServiceLog.canteen_id == canteen.id)
     ).one()
-    key = (str(canteen.id), n, str(last))
+    cal_n = db.execute(select(func.count()).select_from(CalendarDay)).scalar_one()
+    w_n = db.execute(select(func.count()).select_from(WeatherDay).where(WeatherDay.canteen_id == canteen.id)).scalar_one()
+    rsvp_n = db.execute(select(func.count()).select_from(Rsvp).where(Rsvp.canteen_id == canteen.id)).scalar_one()
+    dish_n = db.execute(select(func.count()).select_from(Dish)).scalar_one()
+    key = (str(canteen.id), as_of.isoformat(), n, str(last), cal_n, w_n, rsvp_n, dish_n, canteen.expected_diners)
     if key in _FEATURE_CACHE:
         return _FEATURE_CACHE[key]
     hist = history_frame(db, canteen.id, before=as_of)

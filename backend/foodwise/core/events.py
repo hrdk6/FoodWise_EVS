@@ -38,6 +38,7 @@ class Broadcaster:
         self._thread: threading.Thread | None = None
 
     def start(self, loop: asyncio.AbstractEventLoop) -> None:
+        self._stop.clear()
         self._loop = loop
         self._thread = threading.Thread(target=self._listen, name="pg-listener", daemon=True)
         self._thread.start()

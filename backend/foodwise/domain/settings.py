@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import math
 from typing import Any
 
 DEFAULT_SETTINGS: dict[str, Any] = {
@@ -84,3 +85,48 @@ def deep_merge(base: dict, override: dict | None) -> dict:
 
 def effective_settings(stored: dict | None) -> dict:
     return deep_merge(DEFAULT_SETTINGS, stored)
+
+
+_POSITIVE_ONLY_PATHS = {
+    "costs.shortage_to_waste_ratio",
+    "tiers.tier1_days",
+    "tiers.tier2_days",
+    "tiers.tier3_days",
+    "places.radius_km",
+    "places.max_radius_km",
+    "impact.kg_per_meal",
+    "feedback.half_life_days",
+    "models.shadow_days",
+    "models.retrain_every_days",
+}
+
+
+def validate_settings_patch(patch: Any, schema: dict[str, Any] = DEFAULT_SETTINGS, prefix: str = "") -> None:
+    if not isinstance(patch, dict):
+        raise ValueError(f"Setting '{prefix or 'settings'}' must be an object.")
+    for key, val in patch.items():
+        path = f"{prefix}.{key}" if prefix else key
+        if key not in schema:
+            raise ValueError(f"Unknown setting '{path}'.")
+        default = schema[key]
+        if isinstance(default, dict):
+            if not isinstance(val, dict):
+                raise ValueError(f"Setting '{path}' must be an object.")
+            validate_settings_patch(val, default, path)
+        elif default is None:
+            if val is not None and not isinstance(val, str):
+                raise ValueError(f"Setting '{path}' must be a string or null.")
+        elif isinstance(default, bool):
+            if not isinstance(val, bool):
+                raise ValueError(f"Setting '{path}' must be a boolean.")
+        elif isinstance(default, (int, float)):
+            if isinstance(val, bool) or not isinstance(val, (int, float)) or not math.isfinite(val):
+                raise ValueError(f"Setting '{path}' must be a finite number.")
+            if path in _POSITIVE_ONLY_PATHS:
+                if val <= 0:
+                    raise ValueError(f"Setting '{path}' must be greater than 0.")
+            elif val < 0:
+                raise ValueError(f"Setting '{path}' must be 0 or greater.")
+        elif isinstance(default, str):
+            if not isinstance(val, str):
+                raise ValueError(f"Setting '{path}' must be a string.")

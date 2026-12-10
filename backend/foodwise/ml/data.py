@@ -113,7 +113,11 @@ def context(db: Session, canteen: Canteen, start: date, end: date) -> dict[str, 
     term_starts = [
         pd.Timestamp(d)
         for (d,) in db.execute(
-            select(CalendarDay.day).where(CalendarDay.kind == "term_start", CalendarDay.day <= end)
+            select(CalendarDay.day).where(
+                CalendarDay.kind == "term_start",
+                CalendarDay.day <= end,
+                or_(CalendarDay.canteen_id.is_(None), CalendarDay.canteen_id == canteen.id),
+            )
         ).all()
     ]
     return {"calendar": cal, "weather": weather, "rsvp": rsvp, "feedback": feedback, "term_starts": term_starts}

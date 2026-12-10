@@ -12,7 +12,7 @@ from datetime import UTC, date, datetime, timedelta
 
 import numpy as np
 import pandas as pd
-from sqlalchemy import and_, select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
 from foodwise.db.models import CalendarDay, Forecast, ModelVersion, ServiceLog
@@ -47,23 +47,24 @@ def page_hinkley(x: np.ndarray, delta: float = 0.02, threshold: float = 0.6) -> 
     return None
 
 
-def tracked(db: Session, canteen_id: uuid.UUID, since: date, kind: str = "model",
+def tracked(db: Session, canteen_id: uuid.UUID, since: date, kind: str | tuple[str, ...] = "model",
             model_version_id: uuid.UUID | None = None) -> pd.DataFrame:
     """Stored forecasts joined to what actually happened."""
+    kinds = (kind,) if isinstance(kind, str) else tuple(kind)
     q = (
         select(Forecast.service_date, Forecast.meal, Forecast.dish_id, Forecast.p50, Forecast.p10, Forecast.p90,
-               Forecast.recommended_qty, Forecast.status, Forecast.override_qty, ServiceLog.served_qty,
-               ServiceLog.prepared_qty, ServiceLog.sold_out)
+               Forecast.recommended_qty, Forecast.status, Forecast.override_qty, Forecast.override_reason,
+               ServiceLog.served_qty, ServiceLog.prepared_qty, ServiceLog.sold_out)
         .join(ServiceLog, and_(
             ServiceLog.canteen_id == Forecast.canteen_id, ServiceLog.service_date == Forecast.service_date,
             ServiceLog.meal == Forecast.meal, ServiceLog.dish_id == Forecast.dish_id,
         ))
-        .where(Forecast.canteen_id == canteen_id, Forecast.service_date >= since, Forecast.kind == kind)
+        .where(Forecast.canteen_id == canteen_id, Forecast.service_date >= since, Forecast.kind.in_(kinds))
     )
     if model_version_id is not None:
         q = q.where(Forecast.model_version_id == model_version_id)
     cols = ["service_date", "meal", "dish_id", "p50", "p10", "p90", "recommended", "status", "override_qty",
-            "actual", "prepared", "sold_out"]
+            "override_reason", "actual", "prepared", "sold_out"]
     return pd.DataFrame(db.execute(q).all(), columns=cols)
 
 
@@ -127,7 +128,14 @@ def evaluate_canteen(db: Session, canteen_id: uuid.UUID, today: date) -> dict:
         cut = today - timedelta(days=28)
         # Reference: the last eight term-time weeks the model trained on. Comparing against the whole
         # window would flag every change of season or the end of a vacation as drift.
-        vacation = {d for (d,) in db.execute(select(CalendarDay.day).where(CalendarDay.kind == "vacation")).all()}
+        vacation = {
+            d for (d,) in db.execute(
+                select(CalendarDay.day).where(
+                    CalendarDay.kind == "vacation",
+                    or_(CalendarDay.canteen_id.is_(None), CalendarDay.canteen_id == canteen_id),
+                )
+            ).all()
+        }
         drift = {}
         if len(logs):
             logs = logs[~logs["service_date"].isin(vacation)]
@@ -154,7 +162,7 @@ def evaluate_shadow(db: Session, canteen_id: uuid.UUID, today: date) -> dict:
     started = date.fromisoformat((ch.shadow or {}).get("started", today.isoformat()))
     need = int((ch.shadow or {}).get("days", 7))
     shadow = tracked(db, canteen_id, started, kind="shadow", model_version_id=ch.id)
-    live = tracked(db, canteen_id, started, kind="model")
+    live = tracked(db, canteen_id, started, kind=("model", "baseline", "prior"))
     keys = ["service_date", "meal", "dish_id"]
     both = shadow.merge(live[[*keys, "p50"]], on=keys, suffixes=("_ch", "_champ"))
     both = both[~both["sold_out"]]
@@ -163,8 +171,12 @@ def evaluate_shadow(db: Session, canteen_id: uuid.UUID, today: date) -> dict:
         ch.shadow = {**(ch.shadow or {}), "days_observed": int(days)}
         return {"decision": "pending", "days_observed": int(days), "days_needed": need}
     y = both["actual"].to_numpy(float)
-    w_ch = float(np.abs(y - both["p50_ch"]).sum() / y.sum())
-    w_champ = float(np.abs(y - both["p50_champ"]).sum() / y.sum())
+    denom = float(y.sum())
+    if denom <= 0:
+        ch.shadow = {**(ch.shadow or {}), "days_observed": int(days)}
+        return {"decision": "pending", "days_observed": int(days), "days_needed": need}
+    w_ch = float(np.abs(y - both["p50_ch"]).sum() / denom)
+    w_champ = float(np.abs(y - both["p50_champ"]).sum() / denom)
     ch.shadow = {**(ch.shadow or {}), "days_observed": int(days), "wape_challenger": round(w_ch, 4),
                  "wape_champion": round(w_champ, 4)}
     if w_ch <= w_champ:

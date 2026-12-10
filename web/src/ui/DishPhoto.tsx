@@ -39,10 +39,10 @@ export function DietMark({ diet, className }: { diet?: string | null; className?
 }
 
 export function DishPhoto({ dish, size = "md", showDiet = false, className }: { dish: DishLike; size?: Size; showDiet?: boolean; className?: string }) {
-  const [failed, setFailed] = useState(false);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const px = PX[size];
   const rim = size === "xs" ? 2 : size === "sm" ? 2.5 : size === "xl" ? 5 : 3.5;
-  const src = !failed ? dish.image_url : null;
+  const src = dish.image_url && failedUrl !== dish.image_url ? dish.image_url : null;
   return (
     <span className={cx("relative inline-block shrink-0", className)} style={{ width: px, height: px }}>
       <span
@@ -59,7 +59,7 @@ export function DishPhoto({ dish, size = "md", showDiet = false, className }: { 
             height={px}
             loading="lazy"
             decoding="async"
-            onError={() => setFailed(true)}
+            onError={() => setFailedUrl(dish.image_url ?? null)}
             className="size-full object-cover"
           />
         ) : (

@@ -276,7 +276,8 @@ def build(inputs: Inputs, spec: FeatureSpec | None = None) -> pd.DataFrame:
     # ---- fallbacks for brand-new dishes and short histories
     meal_share_default = 1.0 / df["n_same_course"].clip(lower=1)
     df["dish_share4"] = df["dish_share4"].fillna(meal_share_default * 0.85)
-    fallback_footfall = df["footfall_mean7"].fillna(df["expected_diners"] * 0.75)
+    meal_rate_prior = df["meal"].map({"breakfast": 0.62, "lunch": 0.78, "snacks": 0.45, "dinner": 0.84}).fillna(0.75)
+    fallback_footfall = df["footfall_mean7"].fillna(df["expected_diners"] * meal_rate_prior)
     df["footfall_mean7"] = fallback_footfall
     df["footfall_mean28"] = df["footfall_mean28"].fillna(fallback_footfall)
     df["footfall_lag1"] = df["footfall_lag1"].fillna(fallback_footfall)
@@ -301,12 +302,22 @@ def build(inputs: Inputs, spec: FeatureSpec | None = None) -> pd.DataFrame:
 def _add_feedback(df: pd.DataFrame, inputs: Inputs) -> pd.DataFrame:
     """Smoothed preference as of the day before service (no same-day or future opinions)."""
     fb = inputs.feedback
+    default_prior = 3.5
     if fb is None or not len(fb):
         for col in FEEDBACK_FEATURES:
-            df[col] = 0.0 if col != "dish_score" else 3.5
+            df[col] = 0.0 if col != "dish_score" else default_prior
         return df
     fb = fb.assign(service_date=pd.to_datetime(fb["service_date"]))
-    prior = float(fb["rating"].mean())
+    # Compute an as-of canteen prior strictly from feedback before each target service_date (no future leakage).
+    fb_by_day = fb.groupby("service_date")["rating"].agg(["sum", "count"]).sort_index()
+    fb_days = fb_by_day.index.to_numpy()
+    cum_sum = fb_by_day["sum"].cumsum().to_numpy(dtype=float)
+    cum_cnt = fb_by_day["count"].cumsum().to_numpy(dtype=float)
+
+    def _prior_before(t: np.datetime64) -> float:
+        idx = int(np.searchsorted(fb_days, t, side="left")) - 1
+        return float(cum_sum[idx] / cum_cnt[idx]) if idx >= 0 and cum_cnt[idx] > 0 else default_prior
+
     daily = (
         fb.assign(wr=fb["rating"] * fb["weight"], complaint=(fb["portion"] == "too_little").astype(float))
         .groupby(["dish_id", "service_date"])
@@ -320,14 +331,15 @@ def _add_feedback(df: pd.DataFrame, inputs: Inputs) -> pd.DataFrame:
         dates = g["service_date"].to_numpy()
         targets = df.loc[df["dish_id"] == dish_id, "service_date"].unique()
         for t in targets:
+            prior_t = _prior_before(np.datetime64(t))
             mask = dates < np.datetime64(t)
             if not mask.any():
-                rows.append((dish_id, t, prior, 0.0, 0.0, 0.0))
+                rows.append((dish_id, t, prior_t, 0.0, 0.0, 0.0))
                 continue
             sub = g[mask]
             age = (np.datetime64(t) - sub["service_date"].to_numpy()).astype("timedelta64[D]").astype(float)
             decay = 0.5 ** (age / half_life)
-            score = (np.sum(decay * sub["wr"]) + k * prior) / (np.sum(decay * sub["w"]) + k)
+            score = (np.sum(decay * sub["wr"]) + k * prior_t) / (np.sum(decay * sub["w"]) + k)
             recent = sub[age <= 28]
             older = sub[(age > 28) & (age <= 56)]
             trend = 0.0
@@ -338,7 +350,11 @@ def _add_feedback(df: pd.DataFrame, inputs: Inputs) -> pd.DataFrame:
             rows.append((dish_id, t, float(score), float(trend), complaint_rate, n))
     feat = pd.DataFrame(rows, columns=["dish_id", "service_date", *FEEDBACK_FEATURES])
     df = df.merge(feat, on=["dish_id", "service_date"], how="left")
-    df["dish_score"] = df["dish_score"].fillna(prior)
+    missing_score = df["dish_score"].isna()
+    if missing_score.any():
+        df.loc[missing_score, "dish_score"] = [
+            _prior_before(np.datetime64(t)) for t in df.loc[missing_score, "service_date"].to_numpy()
+        ]
     for col in ["dish_score_trend", "portion_complaint_rate", "feedback_n"]:
         df[col] = df[col].fillna(0.0)
     return df

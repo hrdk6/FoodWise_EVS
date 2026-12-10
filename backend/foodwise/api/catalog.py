@@ -61,10 +61,10 @@ class CanteenIn(BaseModel):
 
 
 class CanteenPatch(BaseModel):
-    name: str | None = Field(default=None, max_length=120)
+    name: str | None = Field(default=None, min_length=1, max_length=120)
     pickup_point: str | None = Field(default=None, max_length=300)
     cutoff_time: time | None = None
-    meals: list[Meal] | None = None
+    meals: list[Meal] | None = Field(default=None, min_length=1, max_length=6)
     expected_diners: int | None = Field(default=None, ge=1, le=50000)
     shortage_to_waste_ratio: float | None = Field(default=None, ge=0.1, le=50)
     is_active: bool | None = None
@@ -163,7 +163,7 @@ class DishIn(BaseModel):
 
 
 class DishPatch(BaseModel):
-    name: str | None = Field(default=None, max_length=120)
+    name: str | None = Field(default=None, min_length=1, max_length=120)
     name_hi: str | None = Field(default=None, max_length=120)
     aliases: list[str] | None = None
     course: Course | None = None
@@ -208,6 +208,8 @@ def patch_dish(dish_id: uuid.UUID, body: DishPatch, ctx: Ctx = Depends(need("men
     if d is None:
         raise NotFound("Dish not found.")
     renamed = body.name is not None and body.name != d.name
+    if renamed and ctx.db.execute(select(Dish.id).where(Dish.name == body.name, Dish.id != d.id)).first():
+        raise Conflict("A dish with that name already exists.")
     for k, v in body.model_dump(exclude_none=True).items():
         setattr(d, k, v)
     if renamed and d.image_source != "upload":
@@ -345,9 +347,14 @@ def put_menu(body: MenuPut, ctx: Ctx = Depends(need("menu:write"))) -> MenuDay:
         raise NotFound("Canteen not found.")
     if body.meal not in {m["key"] for m in canteen.meals}:
         raise Unprocessable(f"{canteen.name} does not serve '{body.meal}'.")
+    unique_ids = list(dict.fromkeys(body.dish_ids))
+    if unique_ids:
+        found = set(ctx.db.execute(select(Dish.id).where(Dish.id.in_(unique_ids))).scalars())
+        if len(found) != len(unique_ids):
+            raise NotFound("One or more dishes were not found.")
     ctx.db.execute(delete(MenuEntry).where(MenuEntry.canteen_id == body.canteen_id, MenuEntry.service_date == body.date,
                                            MenuEntry.meal == body.meal))
-    for dish_id in dict.fromkeys(body.dish_ids):
+    for dish_id in unique_ids:
         ctx.db.add(MenuEntry(tenant_id=ctx.tenant_id, canteen_id=body.canteen_id, service_date=body.date,
                              meal=body.meal, dish_id=dish_id))
     # Keep the prep plan in step with the menu: drop forecasts for dishes no longer served and
@@ -402,6 +409,10 @@ def list_calendar(start: date, end: date, ctx: Ctx = Depends(need("tenant:read")
 
 @router.post("/calendar", response_model=list[CalendarOut], status_code=201)
 def add_calendar(body: CalendarIn, ctx: Ctx = Depends(need("calendar:write"))) -> list[CalendarOut]:
+    if body.canteen_id is not None:
+        ctx.check_canteen(body.canteen_id)
+        if ctx.db.get(Canteen, body.canteen_id) is None:
+            raise NotFound("Canteen not found.")
     out = []
     for i in range(body.days):
         c = CalendarDay(tenant_id=ctx.tenant_id, day=body.day + timedelta(days=i), kind=body.kind, label=body.label,

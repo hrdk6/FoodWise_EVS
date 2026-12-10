@@ -1,5 +1,5 @@
 from alembic import context
-from sqlalchemy import create_engine, pool
+from sqlalchemy import create_engine, pool, text
 
 from foodwise.config import get_settings
 from foodwise.db import models  # noqa: F401  (registers tables)
@@ -23,6 +23,8 @@ def run_migrations_online() -> None:
     with engine.connect() as connection:
         context.configure(connection=connection, target_metadata=target_metadata, compare_type=True)
         with context.begin_transaction():
+            # Migrations run as the non-superuser app role; bypass FORCE RLS so data migrations see all rows.
+            connection.execute(text("SELECT set_config('app.bypass_rls', 'on', true)"))
             context.run_migrations()
 
 

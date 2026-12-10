@@ -606,9 +606,12 @@ def jobs_view(ctx: Ctx = Depends(need("ops:read"))) -> JobsOut:
     with system_session() as db:
         tenants = dict(db.execute(select(Tenant.id, Tenant.name)).all())
         kinds: dict[str, dict] = {}
-        for kind, status, n in db.execute(select(Job.kind, Job.status, func.count()).where(
-                (Job.created_at >= since) | Job.status.in_(["queued", "running", "dead"])).group_by(Job.kind, Job.status)):
-            kinds.setdefault(kind, {})[status] = n
+        for kind, status, has_err, n in db.execute(select(
+                Job.kind, Job.status, Job.last_error.is_not(None), func.count()).where(
+                (Job.created_at >= since) | Job.status.in_(["queued", "running", "dead"])).group_by(
+                Job.kind, Job.status, Job.last_error.is_not(None))):
+            bucket = "failed" if status == "queued" and has_err else status
+            kinds.setdefault(kind, {})[bucket] = kinds.setdefault(kind, {}).get(bucket, 0) + n
         durations: dict[str, list[float]] = {}
         for kind, started, finished in db.execute(select(Job.kind, Job.locked_at, Job.finished_at).where(
                 Job.finished_at >= since, Job.status == "succeeded", Job.locked_at.is_not(None))):
@@ -622,7 +625,7 @@ def jobs_view(ctx: Ctx = Depends(need("ops:read"))) -> JobsOut:
                                  max_s=round(max(ds), 2) if ds else None))
         dead = db.execute(select(Job).where(Job.status == "dead").order_by(Job.finished_at.desc().nullslast()).limit(30)).scalars()
         running = db.execute(select(Job).where(Job.status == "running").order_by(Job.locked_at)).scalars()
-        failures = db.execute(select(Job).where(Job.status == "failed", Job.last_error.is_not(None))
+        failures = db.execute(select(Job).where(Job.status.in_(["failed", "queued"]), Job.last_error.is_not(None))
                               .order_by(Job.created_at.desc()).limit(20)).scalars()
         return JobsOut(summary=_jobs(db), workers=_workers(db), kinds=krows, dead=[_job_row(j, tenants) for j in dead],
                        running=[_job_row(j, tenants) for j in running],
@@ -637,6 +640,13 @@ def retry_job(job_id: uuid.UUID, ctx: Ctx = Depends(need("ops:manage"))) -> JobR
             raise NotFound("Job not found.")
         if j.status not in ("dead", "failed"):
             raise Conflict("Only a failed job can be retried.")
+        if j.dedupe_key:
+            existing_active = db.execute(
+                select(Job.id).where(Job.dedupe_key == j.dedupe_key, Job.status.in_(["queued", "running"]), Job.id != j.id)
+                .limit(1)
+            ).first()
+            if existing_active is not None:
+                raise Conflict("An active job with the same key is already queued or running.")
         j.status, j.attempts, j.run_at, j.locked_by, j.locked_at, j.finished_at = "queued", 0, datetime.now(UTC), None, None, None
         audit.record(db, ctx.principal, "job.retried", tenant_id=j.tenant_id, target_type="job", target_id=j.id,
                      meta={"kind": j.kind})

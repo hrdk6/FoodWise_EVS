@@ -54,25 +54,35 @@ export async function pendingEntries(): Promise<Entry[]> {
 }
 
 let flushing: Promise<Schemas["BulkOut"] | null> | null = null;
+const MAX_BATCH = 300;
 
 export async function flush(): Promise<Schemas["BulkOut"] | null> {
   if (flushing) return flushing;
   flushing = (async () => {
     const q = await load();
-    const entries = Object.values(q);
-    if (!entries.length || !navigator.onLine) return null;
+    const all = Object.values(q);
+    if (!all.length || !navigator.onLine) return null;
+    const merged: Schemas["BulkOut"] = { results: [], surplus: [] };
     try {
-      const out = await unwrap(api.POST("/api/v1/logs/bulk", { body: { entries } }));
-      const current = await load();
-      for (const e of entries) {
-        const k = entryKey(e);
-        // Drop only what we sent; a newer edit made during the request stays queued.
-        if (current[k]?.edited_at === e.edited_at) delete current[k];
+      for (let i = 0; i < all.length; i += MAX_BATCH) {
+        const entries = all.slice(i, i + MAX_BATCH);
+        const out = await unwrap(api.POST("/api/v1/logs/bulk", { body: { entries } }));
+        merged.results.push(...out.results);
+        merged.surplus.push(...out.surplus);
+        const byClientId = new Map(out.results.map((r) => [r.client_id, r]));
+        const current = await load();
+        for (const e of entries) {
+          const k = entryKey(e);
+          const res = byClientId.get(e.client_id);
+          // Drop entries the server accepted/resolved, or permanently rejected with a validation error
+          // (only if untouched since we sent them). Keep anything that did not receive a result.
+          if (res && current[k]?.edited_at === e.edited_at) delete current[k];
+        }
+        await save(current);
       }
-      await save(current);
-      return out;
+      return merged;
     } catch {
-      return null;
+      return merged.results.length ? merged : null;
     } finally {
       flushing = null;
     }

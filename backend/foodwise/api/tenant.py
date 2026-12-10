@@ -8,17 +8,17 @@ from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select, tuple_
 
 from foodwise.api.common import Page
 from foodwise.core import audit
 from foodwise.core.deps import Ctx, need
-from foodwise.core.errors import Conflict
+from foodwise.core.errors import Conflict, Unprocessable
 from foodwise.core.timeutil import local_today
 from foodwise.db.models import AuditLog, Canteen, ModelVersion, OutboxMessage, ServiceLog, Tenant
 from foodwise.domain.newsvendor import critical_ratio
 from foodwise.domain.readiness import TIER_GIVES, readiness
-from foodwise.domain.settings import DEFAULT_SETTINGS, deep_merge, effective_settings
+from foodwise.domain.settings import DEFAULT_SETTINGS, deep_merge, effective_settings, validate_settings_patch
 
 router = APIRouter(tags=["tenant"])
 
@@ -38,7 +38,7 @@ class TenantOut(BaseModel):
 
 
 class TenantPatch(BaseModel):
-    name: str | None = Field(default=None, max_length=200)
+    name: str | None = Field(default=None, min_length=1, max_length=200)
     data_sharing: Literal["none", "anonymized_pool"] | None = None
     feedback_mode: Literal["anonymous", "verified"] | None = None
     service_mode: Literal["fixed_thali", "choice", "counter"] | None = None
@@ -67,13 +67,17 @@ def patch_tenant(body: TenantPatch, ctx: Ctx = Depends(need("tenant:write"))) ->
         unknown = set(changes["settings"]) - ALLOWED_SETTING_KEYS
         if unknown:
             raise Conflict(f"Unknown settings: {', '.join(sorted(unknown))}")
+        try:
+            validate_settings_patch(changes["settings"])
+        except ValueError as exc:
+            raise Unprocessable(str(exc)) from exc
         merged = deep_merge(t.settings or {}, changes.pop("settings"))
-        safety_changed = "safety" in (body.settings or {}) and "windows_h" in body.settings["safety"]
-        if safety_changed:
-            merged["safety"]["reviewed"] = False
+        safety_patch = (body.settings or {}).get("safety") or {}
+        if "windows_h" in safety_patch:
+            merged.setdefault("safety", {})["reviewed"] = False
             merged["safety"]["reviewed_by"] = None
-        if (body.settings or {}).get("safety", {}).get("reviewed") is True:
-            merged["safety"]["reviewed"] = True
+        if safety_patch.get("reviewed") is True:
+            merged.setdefault("safety", {})["reviewed"] = True
             merged["safety"]["reviewed_by"] = ctx.principal.name
         t.settings = merged
     for k, v in changes.items():
@@ -151,15 +155,24 @@ def list_audit(
     action: str | None = None,
     ctx: Ctx = Depends(need("audit:read")),
 ) -> Page[AuditRow]:
-    q = select(AuditLog).where(AuditLog.tenant_id == ctx.tenant_id).order_by(AuditLog.at.desc(), AuditLog.id)
+    q = select(AuditLog).where(AuditLog.tenant_id == ctx.tenant_id).order_by(AuditLog.at.desc(), AuditLog.id.desc())
     if action:
         q = q.where(AuditLog.action.like(f"{action}%"))
     if cursor:
-        q = q.where(AuditLog.at < datetime.fromisoformat(cursor))
+        try:
+            if "|" in cursor:
+                raw_at, raw_id = cursor.split("|", 1)
+                cur_at, cur_id = datetime.fromisoformat(raw_at), uuid.UUID(raw_id)
+                q = q.where(or_(AuditLog.at < cur_at, tuple_(AuditLog.at, AuditLog.id) < (cur_at, cur_id)))
+            else:
+                q = q.where(AuditLog.at < datetime.fromisoformat(cursor))
+        except ValueError as exc:
+            raise Unprocessable("Invalid audit cursor.") from exc
     rows = ctx.db.execute(q.limit(limit + 1)).scalars().all()
     items = [AuditRow(id=r.id, at=r.at, actor=r.actor_label, action=r.action, target_type=r.target_type,
                       target_id=r.target_id, meta=r.meta, ip=r.ip) for r in rows[:limit]]
-    return Page[AuditRow](items=items, next_cursor=rows[limit - 1].at.isoformat() if len(rows) > limit else None)
+    last = rows[limit - 1] if len(rows) > limit else None
+    return Page[AuditRow](items=items, next_cursor=f"{last.at.isoformat()}|{last.id}" if last else None)
 
 
 class MessageRow(BaseModel):

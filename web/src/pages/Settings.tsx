@@ -136,10 +136,12 @@ function ServiceLevel() {
         ) : null}
       </div>
       <div>
-        {detail.data ? (
+        {detail.isLoading ? (
+          <Skeleton className="h-72 w-full" />
+        ) : detail.data ? (
           <TradeOff points={((detail.data.metrics as { tradeoff?: unknown }).tradeoff as Parameters<typeof TradeOff>[0]["points"]) ?? []} current={cr} />
         ) : (
-          <Skeleton className="h-72 w-full" />
+          <p className="rim px-5 py-6 text-base text-muted">Train a model for {current.name} to see the waste vs shortage trade-off curve.</p>
         )}
       </div>
     </div>
@@ -151,13 +153,32 @@ function Safety() {
   const patch = usePatchTenant();
   const { can } = useAuth();
   const run = useRun();
-  const [windows, setWindows] = useState<Record<string, Record<string, number>>>({});
+  const [drafts, setDrafts] = useState<Record<string, Record<string, string>>>({});
   const safety = tenant.data?.settings.safety as { reviewed?: boolean; reviewed_by?: string | null; windows_h: Record<string, Record<string, number>>; handling_buffer_min: number; min_useful_window_min: number } | undefined;
   useEffect(() => {
-    if (safety) setWindows(safety.windows_h);
+    if (safety) {
+      setDrafts(
+        Object.fromEntries(
+          Object.entries(safety.windows_h).map(([cat, w]) => [
+            cat,
+            Object.fromEntries(Object.entries(w).map(([st, val]) => [st, String(val ?? 0)])),
+          ]),
+        ),
+      );
+    }
   }, [safety]);
   if (!safety) return <Skeleton className="h-64 w-full" />;
-  const dirty = JSON.stringify(windows) !== JSON.stringify(safety.windows_h);
+  const parsed: Record<string, Record<string, number>> = {};
+  let valid = true;
+  for (const [cat, w] of Object.entries(drafts)) {
+    parsed[cat] = {};
+    for (const [st, raw] of Object.entries(w)) {
+      const n = raw.trim() === "" ? 0 : Number(raw);
+      if (!Number.isFinite(n) || n < 0) valid = false;
+      parsed[cat][st] = Number.isFinite(n) && n >= 0 ? n : 0;
+    }
+  }
+  const dirty = JSON.stringify(parsed) !== JSON.stringify(safety.windows_h);
   return (
     <div className="flex flex-col gap-5">
       {safety.reviewed ? (
@@ -180,7 +201,7 @@ function Safety() {
             </tr>
           </thead>
           <tbody>
-            {Object.entries(windows).map(([cat, w]) => (
+            {Object.entries(drafts).map(([cat, w]) => (
               <tr key={cat} className="border-b border-steel-2 last:border-0">
                 <td className="px-5 py-2">{titleCase(cat)}</td>
                 {(["hot_held", "chilled", "ambient"] as const).map((st) => (
@@ -189,9 +210,12 @@ function Safety() {
                       <Input
                         aria-label={`${cat} ${st} hours`}
                         inputMode="decimal"
-                        value={String(w[st] ?? 0)}
+                        value={w[st] ?? ""}
                         disabled={!can("tenant:write")}
-                        onChange={(e) => setWindows((x) => ({ ...x, [cat]: { ...x[cat], [st]: Number(e.target.value.replace(/[^0-9.]/g, "") || 0) } }))}
+                        onChange={(e) => {
+                          const cleaned = e.target.value.replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1");
+                          setDrafts((x) => ({ ...x, [cat]: { ...x[cat], [st]: cleaned } }));
+                        }}
                         className="num h-9 w-20"
                       />
                       <span className="text-sm text-muted">h</span>
@@ -208,7 +232,7 @@ function Safety() {
       </p>
       {can("tenant:write") ? (
         <div className="flex flex-wrap gap-2">
-          <Button variant="primary" disabled={!dirty} busy={patch.isPending} onClick={() => run(() => patch.mutateAsync({ settings: { safety: { windows_h: windows } } }), "Saved. Ask your food-safety officer to review the new windows.")}>
+          <Button variant="primary" disabled={!dirty || !valid} busy={patch.isPending} onClick={() => run(() => patch.mutateAsync({ settings: { safety: { windows_h: parsed } } }), "Saved. Ask your food-safety officer to review the new windows.")}>
             Save windows
           </Button>
           {!safety.reviewed ? (
@@ -253,9 +277,16 @@ function RescueSettings() {
         </div>
         {can("tenant:write") ? (
           <div>
-            <Button variant="primary" busy={patch.isPending} onClick={() => run(() => patch.mutateAsync({ settings: { thresholds: { surplus_min_kg: Number(minKg), surplus_min_portions: Number(minPortions) } } }), "Saved.")}>
-              Save thresholds
-            </Button>
+            {(() => {
+              const kgVal = Number(minKg);
+              const portionsVal = Number(minPortions);
+              const ok = minKg.trim() !== "" && minPortions.trim() !== "" && Number.isFinite(kgVal) && kgVal >= 0 && Number.isFinite(portionsVal) && portionsVal >= 0;
+              return (
+                <Button variant="primary" disabled={!ok} busy={patch.isPending} onClick={() => run(() => patch.mutateAsync({ settings: { thresholds: { surplus_min_kg: kgVal, surplus_min_portions: portionsVal } } }), "Saved.")}>
+                  Save thresholds
+                </Button>
+              );
+            })()}
           </div>
         ) : null}
       </div>
@@ -408,7 +439,7 @@ function Integrations() {
         ))}
         {!hooks.data?.length ? <li className="px-5 py-4 text-muted">No webhooks yet.</li> : null}
       </ul>
-      <p className="text-sm text-muted">Events: forecast.generated, forecast.approved, incident.created, incident.claimed, incident.closed, model.promoted.</p>
+      <p className="text-sm text-muted">Events: forecast.generated, forecast.approved, incident.created, incident.arranged, incident.closed, model.promoted.</p>
     </div>
   );
 }

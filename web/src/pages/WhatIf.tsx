@@ -1,5 +1,5 @@
 import { FlaskConical } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { ApiError, type Schemas } from "@/api/client";
 import { useWhatIf } from "@/api/hooks";
@@ -32,6 +32,9 @@ export default function WhatIf() {
   const toast = useToast();
   const [day, setDay] = useState(addDays(today, 1));
   const [meal, setMeal] = useState("");
+  useEffect(() => {
+    if (meal && canteen && !canteen.meals.some((m) => m.key === meal)) setMeal("");
+  }, [canteen, meal]);
   const [headcount, setHeadcount] = useState(0);
   const [useRain, setUseRain] = useState(false);
   const [rain, setRain] = useState(0.8);

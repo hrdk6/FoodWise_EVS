@@ -15,10 +15,12 @@ class AppError(Exception):
     status = 400
     code = "bad_request"
 
-    def __init__(self, message: str, *, details: Any = None, code: str | None = None):
+    def __init__(self, message: str, *, details: Any = None, code: str | None = None,
+                 delete_cookies: list[dict[str, Any]] | None = None):
         super().__init__(message)
         self.message = message
         self.details = details
+        self.delete_cookies = delete_cookies or []
         if code:
             self.code = code
 
@@ -55,7 +57,10 @@ def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def _app_error(_: Request, exc: AppError):
         headers = {"Retry-After": str(exc.details["retry_after"])} if isinstance(exc, TooManyRequests) else None
-        return JSONResponse(_body(exc.code, exc.message, exc.details), status_code=exc.status, headers=headers)
+        res = JSONResponse(_body(exc.code, exc.message, exc.details), status_code=exc.status, headers=headers)
+        for cookie in exc.delete_cookies:
+            res.delete_cookie(**cookie)
+        return res
 
     @app.exception_handler(RequestValidationError)
     async def _validation(_: Request, exc: RequestValidationError):

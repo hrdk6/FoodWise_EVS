@@ -191,8 +191,11 @@ def refresh(request: Request, response: Response) -> TokenOut:
             audit.record(db, None, "auth.refresh_reuse_detected", tenant_id=u.tenant_id if u else None,
                          target_type="user", target_id=rt.user_id, ip=client_ip(request), actor_label="system")
             db.commit()
-            response.delete_cookie(COOKIE, path="/api/v1/auth")
-            raise Unauthorized("This session was used elsewhere and has been closed. Sign in again.", code="token_reuse")
+            raise Unauthorized(
+                "This session was used elsewhere and has been closed. Sign in again.",
+                code="token_reuse",
+                delete_cookies=[{"key": COOKIE, "path": "/api/v1/auth"}],
+            )
         u = db.get(User, rt.user_id)
         if u is None or not u.is_active:
             raise Unauthorized("Sign in to continue.", code="no_session")
@@ -284,7 +287,7 @@ def _demo_detail(u: User, tenant_name: str | None) -> str:
     if u.role == "admin":
         return "Model health, API speed, jobs, database and sign-ins across every organisation"
     if tenant_name and "Riverside" in tenant_name:
-        return "Signed up ten days ago: rule-based plans while history builds up"
+        return "Signed up ten days ago: initial models trained on early history"
     return "Eight months of history; kitchens cooked to FoodWise plans for the last three weeks"
 
 

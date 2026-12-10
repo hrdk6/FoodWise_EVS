@@ -234,9 +234,7 @@ function ContextStrip({ plan }: { plan: PlanT }) {
         <Link to={plan.model.id ? `/models/${plan.model.id}` : "/models"} className="underline decoration-rim-strong underline-offset-4 hover:decoration-ink">
           {plan.model.kind === "model"
             ? `${plan.model.label} v${plan.model.version}${plan.model.wape != null ? `, ${fmtPct(plan.model.wape, 1)} backtest error` : ""}`
-            : plan.model.kind === "prior"
-              ? "Rule-based plan while FoodWise learns this canteen"
-              : "Statistical baseline (the model is unavailable)"}
+            : "Recent serving average (train a model once 4+ days are logged)"}
         </Link>
       ) : null}
       {plan.critical_ratio != null ? (
@@ -249,9 +247,15 @@ function ContextStrip({ plan }: { plan: PlanT }) {
 }
 
 export default function Plan() {
-  const { canteen, today } = useCanteen();
+  const { canteen, canteens, setCanteenId, today } = useCanteen();
   const { can } = useAuth();
   const [params, setParams] = useSearchParams();
+  const requestedCanteen = params.get("canteen");
+  useEffect(() => {
+    if (requestedCanteen && requestedCanteen !== canteen?.id && canteens.some((c) => c.id === requestedCanteen)) {
+      setCanteenId(requestedCanteen);
+    }
+  }, [requestedCanteen, canteen?.id, canteens, setCanteenId]);
   const day = params.get("date") ?? addDays(today, 1);
   const plan = usePlan(canteen?.id, day);
   const generate = useGeneratePlan();

@@ -31,7 +31,6 @@ type Entry = {
 };
 
 const GATE_LABEL: Record<string, string> = {
-  beats_baseline: "Beats the best baseline",
   beats_champion: "Beats the current champion",
   calibrated: "Ranges are calibrated",
   unbiased: "Not biased",
@@ -41,23 +40,8 @@ const GATE_LABEL: Record<string, string> = {
 
 const byWape = (a: Entry, b: Entry) => (a.metrics.wape ?? Infinity) - (b.metrics.wape ?? Infinity);
 
-/** Models kept on the summary as a fixed point of comparison, whether or not they win. */
-const ALWAYS_SHOWN = ["ridge"];
-
-/** The winner (or, if nothing was selected, the most accurate learned model), the fixed
- * comparison models, and the best baseline. Everything else lives in the full report. */
-function headline(entries: Entry[]): Entry[] {
-  const scored = entries.filter((e) => e.metrics.wape != null);
-  const learned = scored.filter((e) => e.family !== "baseline").sort(byWape);
-  const baseline = scored.filter((e) => e.family === "baseline").sort(byWape)[0];
-  const pick = entries.find((e) => e.status === "selected") ?? learned[0];
-  const fixed = entries.filter((e) => ALWAYS_SHOWN.includes(e.algorithm) && e !== pick);
-  return [pick, ...fixed, baseline].filter((e): e is Entry => e != null);
-}
-
-export function Leaderboard({ entries, moreHref }: { entries: Entry[]; moreHref?: string }) {
-  const shown = moreHref ? headline(entries) : entries;
-  const hidden = entries.length - shown.length;
+export function Leaderboard({ entries }: { entries: Entry[]; moreHref?: string }) {
+  const shown = [...entries].sort(byWape);
   const scored = shown.filter((e) => e.metrics.wape != null);
   const max = Math.max(...scored.map((e) => e.metrics.wape ?? 0), 0.01);
   return (
@@ -69,10 +53,7 @@ export function Leaderboard({ entries, moreHref }: { entries: Entry[]; moreHref?
           <li key={e.algorithm} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 px-5 py-3 md:grid-cols-[minmax(180px,1fr)_minmax(140px,1.4fr)_70px_minmax(140px,1fr)]">
             <div className="min-w-0">
               <p className={cx("truncate", selected ? "font-[650]" : "font-medium")}>{e.label}</p>
-              <p className="text-sm text-muted">
-                {e.family === "baseline" ? "Baseline" : e.family.replace("_", "-")}
-                {e.members?.length ? `: ${e.members.map((m, i) => `${m.replace("_", " ")} ${fmtPct(e.weights?.[i] ?? 0)}`).join(", ")}` : ""}
-              </p>
+              <p className="text-sm text-muted">{e.family.replace("_", "-")}</p>
             </div>
             <div className="order-3 col-span-2 md:order-none md:col-span-1" aria-hidden>
               {e.metrics.wape != null ? (
@@ -83,12 +64,10 @@ export function Leaderboard({ entries, moreHref }: { entries: Entry[]; moreHref?
             <div className="order-4 col-span-2 text-sm md:order-none md:col-span-1">
               {selected ? (
                 <span className="inline-flex items-center gap-1 text-leaf">
-                  <CheckCircle2 className="size-4" aria-hidden /> Selected, passed every gate
+                  <CheckCircle2 className="size-4" aria-hidden /> Selected
                 </span>
-              ) : e.status === "baseline" ? (
-                <span className="text-muted">Every model must beat this</span>
               ) : e.status === "passed" ? (
-                <span className="text-ink-2">Passed, not the most accurate</span>
+                <span className="text-ink-2">Passed, not the lowest error</span>
               ) : e.status === "skipped" || e.status === "failed" ? (
                 <span className="text-muted">{e.error ?? "Did not finish"}</span>
               ) : (
@@ -101,14 +80,6 @@ export function Leaderboard({ entries, moreHref }: { entries: Entry[]; moreHref?
           </li>
         );
       })}
-      {moreHref && hidden > 0 ? (
-        <li className="px-5 py-3 text-sm text-muted">
-          {hidden} other {hidden === 1 ? "model was" : "models were"} tested and did not win.{" "}
-          <Link to={moreHref} className="text-ink-2 underline decoration-rim-strong underline-offset-4 hover:text-ink">
-            See all in the full report
-          </Link>
-        </li>
-      ) : null}
     </ul>
   );
 }
@@ -187,7 +158,7 @@ export default function Models() {
     <div>
       <PageHeader
         title="Forecast models"
-        sub="Every week FoodWise backtests a zoo of models on this canteen's own history and keeps whichever wins honestly. A new winner must also beat the champion live, on days it has never seen, before it takes over."
+        sub="Every week FoodWise backtests Linear regression, Ridge regression, Elastic net, and LightGBM on this canteen's history and keeps whichever wins honestly. A new winner must also beat the champion live before it takes over."
         actions={<TrainButton />}
       />
       {models.isLoading ? (
@@ -212,7 +183,7 @@ export default function Models() {
               <div className="mt-4 grid grid-cols-3 gap-4">
                 <Figure value={champ.wape != null ? fmtPct(champ.wape, 1) : "–"} label="Backtest error" />
                 <Figure value={mon.live_wape != null ? fmtPct(mon.live_wape, 1) : "–"} label="Live error, 4 weeks" />
-                <Figure value={champ.skill != null ? fmtPct(champ.skill, 0, true) : "–"} label="Better than the best baseline" tone="leaf" />
+                <Figure value={champ.coverage80 != null ? fmtPct(champ.coverage80) : "–"} label="80% range covered" tone="leaf" />
               </div>
             </div>
             <div className="flex flex-col gap-3 md:border-l md:border-rim md:pl-6">
@@ -244,7 +215,11 @@ export default function Models() {
           {detail.data ? (
             <Section
               title={`Latest training run, v${detail.data.version}`}
-              sub={`${fmtDateTime(detail.data.created_at)}, ${detail.data.data_window.days as number} days of history, ${(detail.data.data_window.folds as unknown[]).length} walk-forward folds, ${fmtNum(detail.data.training_seconds)} s. Error is WAPE on the folds (lower is better).`}
+              sub={(() => {
+                const folds = (detail.data.data_window.folds as unknown[] | undefined) ?? [];
+                const foldText = folds.length ? `${folds.length} walk-forward folds` : "initial run";
+                return `${fmtDateTime(detail.data.created_at)}, ${detail.data.data_window.days as number} days of history, ${foldText}, ${fmtNum(detail.data.training_seconds)} s. Error is WAPE on the folds (lower is better).`;
+              })()}
               actions={
                 <Link to={`/models/${detail.data.id}`} className="text-sm text-ink-2 underline decoration-rim-strong underline-offset-4 hover:text-ink">
                   Full report

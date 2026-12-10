@@ -6205,7 +6205,8 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 120
+                "maxLength": 120,
+                "minLength": 1
               },
               {
                 "type": "null"
@@ -6243,7 +6244,9 @@
                 "items": {
                   "$ref": "#/components/schemas/Meal"
                 },
-                "type": "array"
+                "type": "array",
+                "maxItems": 6,
+                "minItems": 1
               },
               {
                 "type": "null"
@@ -7438,7 +7441,8 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 120
+                "maxLength": 120,
+                "minLength": 1
               },
               {
                 "type": "null"
@@ -12910,7 +12914,8 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 200
+                "maxLength": 200,
+                "minLength": 1
               },
               {
                 "type": "null"

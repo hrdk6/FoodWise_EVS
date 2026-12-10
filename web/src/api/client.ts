@@ -112,7 +112,21 @@ export async function unwrap<T>(p: Promise<Result<T>>): Promise<T> {
 
 /** Authenticated download of a file (CSV or PDF report). */
 export async function download(path: string, filename: string) {
-  const res = await fetch(path, { headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {} });
+  let res = await fetch(path, {
+    credentials: "include",
+    headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+  });
+  if (res.status === 401) {
+    const me = await refreshSession();
+    if (!me) {
+      onExpired?.();
+      throw new ApiError(401, "unauthorized", "Your session expired. Sign in again.");
+    }
+    res = await fetch(path, {
+      credentials: "include",
+      headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+    });
+  }
   if (!res.ok) throw new ApiError(res.status, "download_failed", "The report could not be generated.");
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);

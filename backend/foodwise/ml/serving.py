@@ -1,8 +1,7 @@
 """Generate forecasts for a canteen and day: quantiles, the cost-optimal quantity, and reasons.
 
-If the champion cannot be loaded or fails, the plan falls back to a clearly labelled statistical
-baseline (weighted recent mean with intervals from its own recent errors). It is never presented
-as a model forecast.
+If no trained model exists yet or its artifact cannot be loaded, the plan falls back to each dish's
+recent serving level with wide intervals and is clearly labelled as untrained.
 """
 
 from __future__ import annotations
@@ -69,12 +68,6 @@ class Prediction:
     extra: dict = field(default_factory=dict)
 
 
-def _baseline_calibrator(hist_frame: pd.DataFrame) -> Calibrator:
-    recent = hist_frame[hist_frame["service_date"] >= hist_frame["service_date"].max() - pd.Timedelta(days=60)]
-    recent = recent[recent["demand"].notna() & ~recent["sold_out"]]
-    return Calibrator.fit(recent["demand"].to_numpy(), recent["dish_ewm"].to_numpy(), calibration_groups(recent))
-
-
 def _apply_scenario(frame: pd.DataFrame, target: np.ndarray, sc: Scenario, diners: int) -> pd.DataFrame:
     f = frame.copy()
     if sc.rain_prob is not None:
@@ -132,11 +125,9 @@ def predict_day(
         try:
             artifact = registry.load_artifact(mv.artifact_uri)
         except Exception as exc:  # noqa: BLE001 - fall back rather than fail the plan
-            log.error("champion artifact unavailable, serving baseline: %s", exc)
-            kind = "baseline"
+            log.error("champion artifact unavailable, falling back to recent level: %s", exc)
+            kind = "prior"
     else:
-        kind = "baseline" if len(hist) >= 40 else "prior"
-    if artifact is not None and artifact.algorithm == "rule_prior":
         kind = "prior"
     spec = artifact.spec if artifact is not None else FeatureSpec()
 
@@ -150,28 +141,26 @@ def predict_day(
         frame = _apply_scenario(frame, target, scenario, canteen.expected_diners)
     tf = frame[target].reset_index(drop=True)
 
-    if kind == "model":
+    model = None
+    if kind == "model" and artifact is not None:
         model, calibrator, algorithm = artifact.model, artifact.calibrator, artifact.algorithm
         try:
             model.observe(frame)
             p50 = model.predict(tf)
         except Exception as exc:  # noqa: BLE001
-            log.error("champion failed to predict, serving baseline: %s", exc)
-            kind = "baseline"
-    if kind == "baseline":
-        model, algorithm = zoo.make("weighted_mean"), "weighted_mean"
-        calibrator = _baseline_calibrator(frame[~target])
-        p50 = model.predict(tf)
-    elif kind == "prior":
-        model, algorithm = zoo.make("rule_prior"), "rule_prior"
+            log.error("champion failed to predict, falling back to recent level: %s", exc)
+            kind = "prior"
+            model = None
+    if kind != "model":
+        algorithm = "untrained"
         calibrator = Calibrator.fit([], [], [])
-        p50 = model.predict(tf)
+        p50 = zoo.base_level(tf)
 
+    drivers = explain.drivers(model, tf, p50) if explain_drivers and kind == "model" and model is not None else [[] for _ in range(len(tf))]
     q = calibrator.quantiles(p50, calibration_groups(tf))
     if scenario and scenario.headcount_pct:
         q = q * (1 + scenario.headcount_pct)
         p50 = p50 * (1 + scenario.headcount_pct)
-    drivers = explain.drivers(model, tf, p50) if explain_drivers and kind == "model" else [[] for _ in range(len(tf))]
 
     dishes = dishes_frame(db).set_index("dish_id")
     out = []
@@ -203,7 +192,7 @@ def predict_day(
             },
             kind=kind,
             algorithm=algorithm,
-            model_version_id=mv.id if (mv is not None and kind != "baseline") else None,
+            model_version_id=mv.id if (mv is not None and kind == "model") else None,
             critical_ratio=round(cr, 4),
         ))
     return out

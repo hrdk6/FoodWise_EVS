@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import csv
 import io
+import unicodedata
 import uuid
 from datetime import date, timedelta
 from statistics import median
@@ -18,7 +19,7 @@ import numpy as np
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel
-from sqlalchemy import and_, func, select
+from sqlalchemy import and_, case, func, select
 
 from foodwise.core import audit
 from foodwise.core.deps import Ctx, need
@@ -73,7 +74,7 @@ class ImpactSummary(BaseModel):
 
 
 def _daily(ctx: Ctx, start: date, end: date, canteen_id: uuid.UUID | None):
-    kg = Dish.portion_kg
+    kg = case((Dish.unit.in_(("kg", "litres")), 1.0), else_=Dish.portion_kg)
     guided = (
         select(Forecast.canteen_id, Forecast.service_date).where(Forecast.status.in_(["approved", "overridden"]),
                                                                  Forecast.kind != "shadow")
@@ -112,16 +113,24 @@ def _bootstrap(manual: list[dict], guided: list[dict], n: int = 600) -> Reductio
         return Reduction(point=None, lo=None, hi=None,
                          note="Needs at least a week of hand-planned days and a week of FoodWise-planned days.")
     rng = np.random.default_rng(11)
-    m = np.array([[r["unserved"], r["prepared"]] for r in manual])
-    g = np.array([[r["unserved"], r["prepared"]] for r in guided])
-    rate = lambda a: a[:, 0].sum() / a[:, 1].sum()  # noqa: E731
-    point = 1 - rate(g) / rate(m)
+    m = np.array([[r["unserved"], r["prepared"]] for r in manual], dtype=float)
+    g = np.array([[r["unserved"], r["prepared"]] for r in guided], dtype=float)
+    rate = lambda a: (a[:, 0].sum() / a[:, 1].sum()) if a[:, 1].sum() > 0 else 0.0  # noqa: E731
+    rm = rate(m)
+    if rm <= 0 or g[:, 1].sum() <= 0:
+        return Reduction(point=None, lo=None, hi=None,
+                         note="Not enough baseline unserved food to estimate a percentage reduction.")
+    point = 1 - rate(g) / rm
     samples = []
     for _ in range(n):
         ms = m[rng.integers(0, len(m), len(m))]
         gs = g[rng.integers(0, len(g), len(g))]
-        if rate(ms) > 0:
-            samples.append(1 - rate(gs) / rate(ms))
+        rms = rate(ms)
+        if rms > 0 and gs[:, 1].sum() > 0:
+            samples.append(1 - rate(gs) / rms)
+    if not samples:
+        return Reduction(point=round(float(point), 4), lo=None, hi=None,
+                         note="Not enough non-zero baseline days to compute a bootstrap interval.")
     lo, hi = np.percentile(samples, [5, 95])
     return Reduction(point=round(float(point), 4), lo=round(float(lo), 4), hi=round(float(hi), 4),
                      note=(f"Unserved food as a share of food cooked: {len(guided)} canteen-days cooked to a FoodWise plan "
@@ -216,6 +225,21 @@ def logs_csv(start: date, end: date, canteen_id: uuid.UUID | None = None, ctx: C
                              headers={"Content-Disposition": f"attachment; filename=foodwise_logs_{start}_{end}.csv"})
 
 
+def _pdf_safe(text: str) -> str:
+    """Keep built-in Helvetica PDF strings strictly Latin-1 so Unicode names never crash export."""
+    clean = (
+        text.replace("\u2014", "-")
+        .replace("\u2013", "-")
+        .replace("\u2018", "'")
+        .replace("\u2019", "'")
+        .replace("\u201c", '"')
+        .replace("\u201d", '"')
+        .replace("\u20b9", "Rs ")
+    )
+    clean = unicodedata.normalize("NFKD", clean)
+    return clean.encode("latin-1", errors="ignore").decode("latin-1").strip() or "FoodWise"
+
+
 @router.get("/reports/impact.pdf")
 def impact_pdf(days: int = Query(90, ge=14, le=365), ctx: Ctx = Depends(need("reports:export"))) -> Response:
     from fpdf import FPDF
@@ -228,7 +252,7 @@ def impact_pdf(days: int = Query(90, ge=14, le=365), ctx: Ctx = Depends(need("re
     pdf.set_font("Helvetica", "B", 20)
     pdf.cell(0, 12, "FoodWise impact report", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", "", 11)
-    pdf.cell(0, 7, f"{tenant.name}   {s.start:%d %b %Y} to {s.end:%d %b %Y}", new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 7, _pdf_safe(f"{tenant.name}   {s.start:%d %b %Y} to {s.end:%d %b %Y}"), new_x="LMARGIN", new_y="NEXT")
     pdf.ln(4)
 
     def row(label: str, value: str) -> None:
@@ -260,8 +284,10 @@ def impact_pdf(days: int = Query(90, ge=14, le=365), ctx: Ctx = Depends(need("re
     row("Estimated emissions avoided", f"{s.co2e_kg:,.0f} kg CO2e")
     pdf.ln(4)
     pdf.set_font("Helvetica", "I", 9)
-    pdf.multi_cell(0, 5, f"Method: {s.reduction.note} Emission factor: {s.co2e_note} FoodWise records and coordinates "
-                         "donations; it does not replace the college's legal and food-safety obligations.")
+    pdf.multi_cell(0, 5, _pdf_safe(
+        f"Method: {s.reduction.note} Emission factor: {s.co2e_note} FoodWise records and coordinates "
+        "donations; it does not replace the college's legal and food-safety obligations."
+    ))
     audit.record(ctx.db, ctx.principal, "report.exported", meta={"report": "impact.pdf", "days": days})
     ctx.db.commit()
     return Response(bytes(pdf.output()), media_type="application/pdf",

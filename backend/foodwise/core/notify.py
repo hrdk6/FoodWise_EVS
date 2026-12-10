@@ -13,6 +13,7 @@ import smtplib
 import time
 import uuid
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from email.message import EmailMessage
 
 from sqlalchemy.orm import Session
@@ -132,7 +133,7 @@ def send(
             db.add(msg)
             last_error = str(exc)
             continue
-        msg.sent_at = msg.created_at
+        msg.sent_at = datetime.now(UTC)
         db.add(msg)
         return msg
     log.warning("no channel delivered message to %s: %s", recipient.label, last_error)

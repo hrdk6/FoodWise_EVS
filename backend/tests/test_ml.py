@@ -1,5 +1,5 @@
 """ML platform guarantees: no leakage, time-ordered validation, calibrated intervals, and a golden
-dataset (the simulated college) on which learned models must beat the baselines."""
+dataset (the simulated college) testing Linear regression, Ridge, Elastic net, and LightGBM."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ import pytest
 from foodwise.ml import zoo
 from foodwise.ml.conformal import Calibrator
 from foodwise.ml.features import FeatureSpec, Inputs, build
-from foodwise.ml.selection import assert_time_ordered, blend, make_folds, run_candidates, score
+from foodwise.ml.selection import assert_time_ordered, make_folds, run_candidates, score
 from foodwise.sim.world import CENTRAL_CANTEEN, DISHES, NORTH_MESS, World
 
 TODAY = date(2026, 10, 12)
@@ -122,25 +122,21 @@ def test_thin_evidence_gives_wide_intervals():
 
 @pytest.mark.slow
 @pytest.mark.parametrize("canteen", ["north_mess", "central_canteen"])
-def test_golden_dataset_learned_models_beat_baselines(canteen):
-    """ML regression: on the simulated college, the best learned model must beat the best baseline by a
-    clear margin, stay unbiased, and keep intervals near nominal coverage."""
+def test_golden_dataset_models_are_accurate_and_calibrated(canteen):
+    """ML regression: on the simulated college, the best of the four models (Linear regression,
+    Ridge, Elastic net, LightGBM) achieves low WAPE, stays unbiased, and hits nominal coverage."""
     inputs, _ = golden(canteen)
     frame = build(inputs)
     frame = frame[frame["demand"].notna()].reset_index(drop=True)
     folds = make_folds(frame["service_date"], 4, 14, 28)
     names = zoo.candidates_for_tier(3, True)
+    assert set(names) == {"linear_regression", "ridge", "elastic_net", "lightgbm"}
     results = run_candidates(frame, names, folds, FeatureSpec(), 300)
-    ens = blend(results, frame, folds)
-    if ens:
-        results["ensemble"] = ens
     cost = np.full(len(frame), 30.0)
     scored = {n: score(r, frame, folds, 0.8, cost, 4.0) for n, r in results.items() if r.error is None}
-    best_base = min(scored[n].metrics["wape"] for n in zoo.BASELINES if n in scored)
-    learned = {n: s for n, s in scored.items() if n not in zoo.BASELINES}
-    best_name = min(learned, key=lambda n: learned[n].metrics["wape"])
-    best = learned[best_name].metrics
-    assert best["wape"] <= best_base * 0.92, f"{best_name} {best['wape']:.3f} vs baseline {best_base:.3f}"
+    best_name = min(scored, key=lambda n: scored[n].metrics["wape"])
+    best = scored[best_name].metrics
+    assert best["wape"] <= 0.12, f"{best_name} {best['wape']:.3f}"
     assert abs(best["bias"]) <= 0.05
     assert 0.7 <= best["coverage80"] <= 0.9
 

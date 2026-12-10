@@ -82,10 +82,14 @@ def _ensure_horizon(db, tenant, canteen, cdef, world: World, dish_ids, today: da
     for offset in range(-MAX_CATCH_UP_DAYS, 15):
         day = today + timedelta(days=offset)
         if not db.execute(select(MenuEntry.id).where(MenuEntry.canteen_id == canteen.id, MenuEntry.service_date == day).limit(1)).first():
-            for meal, dishes in world.menu(cdef, day).items():
-                for dk in dishes:
-                    db.add(MenuEntry(tenant_id=tenant.id, canteen_id=canteen.id, service_date=day, meal=meal,
-                                     dish_id=dish_ids[DISH_BY_KEY[dk].name]))
+            menu_rows = [
+                {"id": uuid.uuid4(), "tenant_id": tenant.id, "canteen_id": canteen.id, "service_date": day,
+                 "meal": meal, "dish_id": dish_ids[DISH_BY_KEY[dk].name]}
+                for meal, dishes in world.menu(cdef, day).items()
+                for dk in dict.fromkeys(dishes)
+            ]
+            if menu_rows:
+                db.execute(insert(MenuEntry).values(menu_rows).on_conflict_do_nothing())
         temp, prob, _ = world.weather(day)
         db.execute(insert(WeatherDay).values(
             id=uuid.uuid4(), tenant_id=tenant.id, canteen_id=canteen.id, day=day, temp_c=temp, rain_prob=prob,
@@ -99,11 +103,13 @@ def _ensure_horizon(db, tenant, canteen, cdef, world: World, dish_ids, today: da
             for meal in world.menu(cdef, day):
                 eating, skipping = world.rsvp(cdef, day, meal, world.footfall(cdef, day, meal))
                 picks = rng(world.seed, "rsvp-pick", cdef.key, day.toordinal(), meal).permutation(len(residents))[: eating + skipping]
-                db.execute(insert(Rsvp), [
+                rsvp_rows = [
                     {"id": uuid.uuid4(), "tenant_id": tenant.id, "canteen_id": canteen.id, "service_date": day, "meal": meal,
                      "device_hash": residents[i], "status": "eating" if j < eating else "skipping"}
                     for j, i in enumerate(picks)
-                ])
+                ]
+                if rsvp_rows:
+                    db.execute(insert(Rsvp).values(rsvp_rows).on_conflict_do_nothing())
     db.flush()
 
 
@@ -126,7 +132,7 @@ def _simulate_day(db, tenant, canteen, cdef, world: World, day: date, dish_ids, 
         menu = world.menu(cdef, day).get(f.meal, [])
         ff = world.footfall(cdef, day, f.meal)
         demand = world.demand(cdef, day, f.meal, dk, ff, menu)
-        plan = f.override_qty if f.status == "overridden" and f.override_qty else f.recommended_qty
+        plan = f.override_qty if f.status == "overridden" and f.override_qty is not None else f.recommended_qty
         d = DISH_BY_KEY[dk]
         cooked = math.ceil(plan * 2) / 2 if d.unit in ("kg", "litres") else float(math.ceil(plan))
         served = min(demand, cooked)

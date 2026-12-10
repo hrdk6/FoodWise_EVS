@@ -17,8 +17,17 @@ from sqlalchemy.orm import Session
 from foodwise.core import jobs, security
 from foodwise.db.models import Webhook, WebhookDelivery
 
-EVENTS = ("forecast.generated", "forecast.approved", "incident.created", "incident.claimed", "incident.closed",
+EVENTS = ("forecast.generated", "forecast.approved", "incident.created", "incident.arranged", "incident.closed",
           "model.promoted")
+
+
+def emit_for(db: Session, hook: Webhook, event: str, data: dict) -> WebhookDelivery:
+    payload = {"id": str(uuid.uuid4()), "event": event, "created_at": datetime.now(UTC).isoformat(), "data": data}
+    delivery = WebhookDelivery(tenant_id=hook.tenant_id, webhook_id=hook.id, event=event, payload=payload)
+    db.add(delivery)
+    db.flush()
+    jobs.enqueue(db, "deliver_webhook", {"delivery_id": str(delivery.id)}, tenant_id=hook.tenant_id, max_attempts=6)
+    return delivery
 
 
 def emit(db: Session, tenant_id: uuid.UUID, event: str, data: dict) -> int:
@@ -27,11 +36,7 @@ def emit(db: Session, tenant_id: uuid.UUID, event: str, data: dict) -> int:
     for hook in hooks:
         if hook.events and event not in hook.events:
             continue
-        payload = {"id": str(uuid.uuid4()), "event": event, "created_at": datetime.now(UTC).isoformat(), "data": data}
-        delivery = WebhookDelivery(tenant_id=tenant_id, webhook_id=hook.id, event=event, payload=payload)
-        db.add(delivery)
-        db.flush()
-        jobs.enqueue(db, "deliver_webhook", {"delivery_id": str(delivery.id)}, tenant_id=tenant_id, max_attempts=6)
+        emit_for(db, hook, event, data)
         n += 1
     return n
 

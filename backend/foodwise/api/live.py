@@ -135,7 +135,10 @@ def start(body: StartIn, ctx: Ctx = Depends(need("logs:write"))) -> LiveOut:
                                                       Forecast.meal == body.meal, Forecast.kind != "shadow"))).scalars().all()
     if not plan:
         raise Conflict("There is no plan for this meal today, so there is nothing to track against.")
-    prepared = {str(f.dish_id): (f.override_qty if f.status == "overridden" and f.override_qty else f.recommended_qty) for f in plan}
+    prepared = {
+        str(f.dish_id): (f.override_qty if f.status == "overridden" and f.override_qty is not None else f.recommended_qty)
+        for f in plan
+    }
     start_at, end_at = meal_window(meal, today, tenant.timezone)
     now = datetime.now(UTC)
     s = LiveSession(tenant_id=ctx.tenant_id, canteen_id=canteen.id, service_date=today, meal=body.meal,

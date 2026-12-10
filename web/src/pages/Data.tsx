@@ -65,6 +65,7 @@ function Wizard() {
   const [mapping, setMapping] = useState<Record<string, string | null>>({});
   const [defaultCanteen, setDefaultCanteen] = useState(canteens[0]?.id ?? "");
   const [matches, setMatches] = useState<Record<string, string>>({});
+  const [matchesDirty, setMatchesDirty] = useState(false);
   const [createNew, setCreateNew] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -79,6 +80,7 @@ function Wizard() {
       setJob(out);
       setMapping(out.mapping);
       setMatches({});
+      setMatchesDirty(false);
       imports.refetch();
     } catch (e) {
       toast("error", e instanceof ApiError ? e.message : "Upload failed.");
@@ -97,6 +99,7 @@ function Wizard() {
     try {
       const out = await validate.mutateAsync({ id: job.id, body: { mapping, default_canteen_id: defaultCanteen || null, dish_matches: matches } });
       setJob(out);
+      setMatchesDirty(false);
     } catch (e) {
       toast("error", e instanceof ApiError ? e.message : "Validation failed.");
     }
@@ -104,6 +107,14 @@ function Wizard() {
   const runCommit = async () => {
     if (!job) return;
     try {
+      if (matchesDirty) {
+        const revalidated = await validate.mutateAsync({
+          id: job.id,
+          body: { mapping, default_canteen_id: defaultCanteen || null, dish_matches: matches },
+        });
+        setJob(revalidated);
+        setMatchesDirty(false);
+      }
       const out = await commit.mutateAsync({ id: job.id, create: createNew });
       setJob(out);
       toast("ok", `${fmtNum(out.committed_rows)} rows imported. Training a model on the new history has started.`);
@@ -268,7 +279,14 @@ function Wizard() {
                     {m.status === "suggested" ? `Suggested, ${fmtNum(m.score * 100)}% alike` : titleCase(m.status)}
                   </Badge>
                   {step === 3 ? (
-                    <Select aria-label={`Match for ${m.raw}`} value={matches[m.raw] ?? m.dish_id ?? "new"} onChange={(e) => setMatches((x) => ({ ...x, [m.raw]: e.target.value }))}>
+                    <Select
+                      aria-label={`Match for ${m.raw}`}
+                      value={matches[m.raw] ?? m.dish_id ?? "new"}
+                      onChange={(e) => {
+                        setMatches((x) => ({ ...x, [m.raw]: e.target.value }));
+                        setMatchesDirty(true);
+                      }}
+                    >
                       <option value="new">Create a new dish</option>
                       {dishOptions.map((d) => (
                         <option key={d.id} value={d.id}>

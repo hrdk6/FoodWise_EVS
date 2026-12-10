@@ -56,16 +56,18 @@ def test_cold_start_tier0_then_train_and_plan(client):
     assert w["totals"]["scenario_kg"] < w["totals"]["base_kg"]
 
 
-def test_tier0_tenant_gets_a_labelled_rule_based_plan(client):
-    t = make_tenant("delta", history_days=5)
+def test_short_history_tenant_trains_learned_model_without_baselines(client):
+    t = make_tenant("delta", history_days=8)
     headers = login(client, t["emails"]["organization"])
+    from foodwise.ml import zoo
     from foodwise.ml.training import train_canteen
 
-    assert train_canteen(t["tenant_id"], t["canteen_id"])["algorithm"] == "rule_prior"
+    res = train_canteen(t["tenant_id"], t["canteen_id"])
+    assert res["stage"] == "champion" and res["algorithm"] in zoo.MODELS
     tomorrow = (date.today() + timedelta(days=1)).isoformat()
     body = client.post("/api/v1/forecasts/generate", json={"canteen_id": str(t["canteen_id"]), "date": tomorrow},
                        headers=headers).json()
-    assert body["model"]["kind"] == "prior"
+    assert body["model"]["kind"] == "model" and body["model"]["algorithm"] in zoo.MODELS
 
 
 def _incident(client, t, headers, qty=150, cooked_hours_ago=1.0):

@@ -172,7 +172,12 @@ def create(body: IncidentIn, ctx: Ctx = Depends(need("incident:create"))) -> Inc
     now = datetime.now(UTC)
     meal = next((m for m in canteen.meals if m["key"] == body.meal), canteen.meals[0])
     default_cooked = min(now, at_local(local_today(tenant.timezone), meal["start"], tenant.timezone) - timedelta(minutes=45))
-    items = [{"dish_id": i.dish_id, "qty": i.qty, "storage": i.storage, "cooked_at": i.cooked_at or default_cooked}
+    def _aware(dt: datetime | None) -> datetime:
+        if dt is None:
+            return default_cooked
+        return dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt.astimezone(UTC)
+
+    items = [{"dish_id": i.dish_id, "qty": i.qty, "storage": i.storage, "cooked_at": _aware(i.cooked_at)}
              for i in body.items]
     if any(i["cooked_at"] > now + timedelta(minutes=5) for i in items):
         raise Unprocessable("Cooked time cannot be in the future.")

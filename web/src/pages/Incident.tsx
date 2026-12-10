@@ -284,8 +284,14 @@ export default function IncidentPage() {
   const [disposal, setDisposal] = useState<"" | "compost" | "animal_feed" | "biogas" | "bin">("");
   const [live, setLive] = useState(false);
 
+  const status = inc.data?.status;
+  const shouldStream = Boolean(id && (!status || status === "open" || status === "arranged"));
+
   useEffect(() => {
-    if (!id) return;
+    if (!id || !shouldStream) {
+      setLive(false);
+      return;
+    }
     const ctrl = new AbortController();
     subscribe(
       `/api/v1/incidents/${id}/events`,
@@ -298,7 +304,7 @@ export default function IncidentPage() {
       ctrl.signal,
     );
     return () => ctrl.abort();
-  }, [id, qc]);
+  }, [id, shouldStream, qc]);
 
   if (inc.isLoading) return <Skeleton className="h-96 w-full" />;
   if (inc.error) return <ErrorState error={inc.error} retry={() => inc.refetch()} />;

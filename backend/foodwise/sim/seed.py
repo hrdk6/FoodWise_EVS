@@ -160,7 +160,7 @@ class Seeder:
                     tenant_id=tenant.id, campus_id=campus.id, name=c.name, kind=c.kind, service_mode=c.service_mode,
                     lat=c.lat, lon=c.lon, pickup_point=c.pickup_point, cutoff_time=dtime(21, 30),
                     meals=[dict(m) for m in c.meals], expected_diners=c.diners,
-                    costs={"shortage_to_waste_ratio": 9.0},
+                    costs={"shortage_to_waste_ratio": 5.0 if c.kind == "mess" else 3.5},
                 )
                 db.add(canteen)
                 db.flush()

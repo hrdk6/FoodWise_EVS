@@ -48,6 +48,7 @@ SYNONYMS = {
 }
 MAX_BYTES = 10 * 1024 * 1024
 MAX_ROWS = 100_000
+VALID_UNITS = {"plates", "kg", "litres", "pieces"}
 
 
 class ImportOut(BaseModel):
@@ -196,7 +197,9 @@ def _parse(ctx: Ctx, j: ImportJob, body: ValidateIn) -> tuple[list[dict], dict, 
             chosen = body.dish_matches.get(raw_dish)
             if chosen and chosen != "new":
                 d = next((x for x in dishes if str(x.id) == chosen), None)
-                matches[raw_dish] = {"raw": raw_dish, "dish_id": chosen, "dish_name": d.name if d else None,
+                if d is None:
+                    raise Unprocessable(f"Unknown dish match '{chosen}' for '{raw_dish}'.")
+                matches[raw_dish] = {"raw": raw_dish, "dish_id": str(d.id), "dish_name": d.name,
                                      "score": 1.0, "status": "confirmed"}
             elif chosen == "new":
                 matches[raw_dish] = {"raw": raw_dish, "dish_id": None, "dish_name": None, "score": 0.0, "status": "new"}
@@ -287,15 +290,23 @@ def commit(import_id: uuid.UUID, body: CommitIn, ctx: Ctx = Depends(need("import
     parsed, matches, _, (known_meals, dish_units) = _parse(ctx, j, vin)
     created: dict[str, uuid.UUID] = {}
     if body.create_new_dishes:
+        existing_dishes = {d.name.lower(): d for d in ctx.db.execute(select(Dish)).scalars()}
         for raw, m in matches.items():
             if m["status"] == "new" and raw:
+                name = raw[:120]
+                if name.lower() in existing_dishes:
+                    d = existing_dishes[name.lower()]
+                    created[f"new:{raw}"] = d.id
+                    dish_units[str(d.id)] = d.unit
+                    continue
                 unit = next((p["unit"] for p in parsed if p["dish_raw"] == raw and p["unit"]), "plates")
-                d = Dish(tenant_id=ctx.tenant_id, name=raw[:120], course="main",
-                         unit=unit if unit in ("plates", "kg", "litres", "pieces") else "plates")
+                d = Dish(tenant_id=ctx.tenant_id, name=name, course="main",
+                         unit=unit if unit in VALID_UNITS else "plates")
                 ctx.db.add(d)
                 ctx.db.flush()
                 jobs.enqueue(ctx.db, "find_dish_image", {"dish_id": str(d.id)}, tenant_id=ctx.tenant_id,
                              dedupe_key=f"dish-image:{d.id}")
+                existing_dishes[name.lower()] = d
                 created[f"new:{raw}"] = d.id
                 dish_units[str(d.id)] = d.unit
     for p in parsed:
@@ -308,10 +319,11 @@ def commit(import_id: uuid.UUID, body: CommitIn, ctx: Ctx = Depends(need("import
     for p in parsed:
         if p["_row"] in bad or p["date"] is None or not p["dish_id"] or str(p["dish_id"]).startswith("new:"):
             continue
+        unit = p["unit"] if p["unit"] in VALID_UNITS else dish_units.get(str(p["dish_id"]), "plates")
         values.append({
             "id": uuid.uuid4(), "tenant_id": ctx.tenant_id, "canteen_id": uuid.UUID(p["canteen_id"]),
             "service_date": p["date"], "meal": p["meal"], "dish_id": uuid.UUID(str(p["dish_id"])),
-            "unit": p["unit"] or dish_units.get(str(p["dish_id"]), "plates"), "prepared_qty": p["prepared_qty"],
+            "unit": unit, "prepared_qty": p["prepared_qty"],
             "served_qty": p["served_qty"], "unserved_qty": p["leftover_qty"] or 0.0, "plate_waste_qty": 0.0,
             "spoilage_qty": 0.0, "footfall": int(p["footfall"]) if p["footfall"] is not None else None,
             "sold_out": p["sold_out"], "source": "import", "import_job_id": j.id, "quality_flags": [],

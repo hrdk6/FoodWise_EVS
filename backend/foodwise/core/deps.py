@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import ipaddress
 import uuid
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
@@ -24,11 +25,24 @@ from foodwise.db.models import Canteen
 _bearer = HTTPBearer(auto_error=False)
 
 
+def _is_trusted_proxy(host: str | None) -> bool:
+    if not host:
+        return False
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return ip.is_private or ip.is_loopback
+
+
 def client_ip(request: Request) -> str:
+    peer = request.client.host if request.client else None
     forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.client.host if request.client else "unknown"
+    if forwarded and _is_trusted_proxy(peer):
+        # Nginx appends $remote_addr to the right of X-Forwarded-For; take the rightmost address
+        # added by our proxy rather than the client-controllable leftmost value.
+        return forwarded.split(",")[-1].strip() or (peer or "unknown")
+    return peer or "unknown"
 
 
 def current_principal(creds: HTTPAuthorizationCredentials | None = Depends(_bearer)) -> Principal:

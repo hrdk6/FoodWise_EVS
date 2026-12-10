@@ -241,7 +241,8 @@ def decide(forecast_id: uuid.UUID, body: DecisionIn, ctx: Ctx = Depends(need("fo
     if body.action != "reset":
         webhooks.emit(ctx.db, ctx.tenant_id, "forecast.approved", {
             "forecast_id": str(f.id), "canteen_id": str(f.canteen_id), "date": f.service_date.isoformat(),
-            "meal": f.meal, "dish_id": str(f.dish_id), "qty": f.override_qty or f.recommended_qty,
+            "meal": f.meal, "dish_id": str(f.dish_id),
+            "qty": f.override_qty if f.override_qty is not None else f.recommended_qty,
         })
     ctx.db.commit()
     plan = _plan(ctx, ctx.db.get(Canteen, f.canteen_id), f.service_date)
@@ -414,9 +415,11 @@ def accuracy(canteen_id: uuid.UUID, days: int = Query(28, ge=7, le=180), ctx: Ct
     reasons, model_err, human_err, fva = [], None, None, None
     if len(ov):
         # Compare each plan against the demand that was actually observed (served, or a lower bound when sold out).
-        model_err = float(np.abs(ov["recommended"] - ov["actual"]).sum() / ov["actual"].sum())
-        human_err = float(np.abs(ov["override_qty"] - ov["actual"]).sum() / ov["actual"].sum())
-        fva = model_err - human_err
+        ov_actual = float(ov["actual"].sum())
+        if ov_actual > 0:
+            model_err = float(np.abs(ov["recommended"] - ov["actual"]).sum() / ov_actual)
+            human_err = float(np.abs(ov["override_qty"] - ov["actual"]).sum() / ov_actual)
+            fva = model_err - human_err
         for reason, g in ov.groupby(ov["override_reason"].fillna("No reason")):
             helped = int((np.abs(g["override_qty"] - g["actual"]) < np.abs(g["recommended"] - g["actual"])).sum())
             reasons.append(OverrideReason(reason=reason, count=len(g), helped=helped, hurt=len(g) - helped))
@@ -491,7 +494,7 @@ def disruption(body: DisruptionIn, ctx: Ctx = Depends(need("forecast:decide"))) 
     advice, draft = [], []
     if body.already_cooked:
         for dish_id, f in current.items():
-            planned = f.override_qty if f.status == "overridden" and f.override_qty else f.recommended_qty
+            planned = f.override_qty if f.status == "overridden" and f.override_qty is not None else f.recommended_qty
             spare = round_for_unit(planned * body.expected_drop_pct, f.unit)
             if spare > 0:
                 draft.append({"dish_id": str(dish_id), "name": dishes[dish_id].name, "qty": spare, "unit": f.unit})
@@ -504,7 +507,9 @@ def disruption(body: DisruptionIn, ctx: Ctx = Depends(need("forecast:decide"))) 
         for p in preds:
             did = uuid.UUID(p.dish_id)
             f = current.get(did)
-            cur = (f.override_qty if f and f.status == "overridden" and f.override_qty else f.recommended_qty) if f else 0
+            cur = (
+                f.override_qty if f.status == "overridden" and f.override_qty is not None else f.recommended_qty
+            ) if f else 0
             advice.append(ScaleDown(forecast_id=f.id if f else None, dish_id=did, dish=dishes[did].name, unit=p.unit,
                                     current_qty=cur, advised_qty=p.recommended))
         saved_kg = sum((a.current_qty - a.advised_qty) * (1 if a.unit in ("kg", "litres") else dishes[a.dish_id].portion_kg)

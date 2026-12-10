@@ -32,6 +32,9 @@ export default function Dataset() {
   const [search, setSearch] = useState("");
   const q = useDebounced(search);
   useEffect(() => setPage(1), [table, meal, start, end, q, canteen?.id]);
+  useEffect(() => {
+    if (meal && canteen && !canteen.meals.some((m) => m.key === meal)) setMeal("");
+  }, [canteen, meal]);
 
   const query = useMemo(
     () => (canteen ? { canteen_id: canteen.id, table, page, page_size: PAGE_SIZE, start, end, meal, q } : null),
