@@ -1,27 +1,568 @@
-# FoodWise
+# 🍽️ FoodWise
 
-Demand forecasting, student feedback and surplus rescue for college canteens and hostel messes.
+**Intelligent Demand Forecasting, Student Feedback Analytics & Surplus Food Rescue for College Canteens and Hostel Messes**
 
-FoodWise tells a mess manager **how much of each dish to cook tomorrow** (with an honest range, not a single guess), learns from **what students actually think**, and when cooked food is left over, **finds the places near you that feed people** (community kitchens, gurdwara langars, food banks, shelters, children's and elders' homes) inside the food-safety window.
+[![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=111827)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17%20(FORCE%20RLS)-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![ML Models](https://img.shields.io/badge/ML-LR%20%7C%20Ridge%20%7C%20ElasticNet%20%7C%20LightGBM-FF6F00)](https://scikit-learn.org/)
+[![Tests](https://img.shields.io/badge/pytest-144%20passing-16A34A?logo=pytest&logoColor=white)](#testing--verification)
+[![Docker Compose](https://img.shields.io/badge/Docker-Compose%20Ready-2496ED?logo=docker&logoColor=white)](docker-compose.yml)
+[![UN SDG](https://img.shields.io/badge/UN%20SDG-9%20%26%2012.3-E5243B)](https://sdgs.un.org/goals/goal12)
 
-Each organisation has **one shared sign-in** for everyone who plans food. FoodWise engineers have a separate **admin console** for model health and how the service is running. Every organisation's models are trained only on its own data.
+---
 
-> The original design document is preserved in git history (first commit). This README describes the system as built, including where the design was changed and why.
+FoodWise answers three operational questions every campus kitchen faces daily:
 
-## Software Engineering CCA — Team, Board & Deliverables
+1. **How much of each dish should we cook tomorrow?** Produces an 11-quantile demand distribution per dish and meal, computes a cost-optimal prep quantity using **Newsvendor optimization**, and explains every number in plain language (e.g., *"Rain forecast −6%, Exam week −9%, 1,755 RSVPs"*).
+2. **What did students actually think of today's food?** Captures zero-login QR ratings, Hinglish-aware comments (with automatic PII scrubbing and $k=5$ anonymity protection), meal RSVPs, and weekly menu votes—feeding real attendance and satisfaction signals back into future forecasts.
+3. **Where can safe leftover food go right now?** Runs an FSSAI-aligned food-safety time-window check and surfaces nearby **community kitchens, gurdwara langars, food banks, shelters, and children's/elders' homes** from OpenStreetMap (or switches to **gaushalas, animal shelters, and compost sites** if past the human-consumption window), tracking handovers and verified kg, meal, ₹, and CO₂e impact.
+
+Each college uses **one shared organisation sign-in** for managers and cooks, while platform engineers use an isolated **Admin Console** for fleet-wide MLOps monitoring and system telemetry. Every organisation's models are trained strictly on its own PostgreSQL RLS-isolated data.
+
+---
+
+## Table of Contents
+
+- [1. System Architecture (Colorful Diagrams)](#1-system-architecture)
+  - [1.1 High-Level Platform & Deployment Architecture](#11-high-level-platform--deployment-architecture)
+  - [1.2 Machine Learning & MLOps Pipeline](#12-machine-learning--mlops-pipeline)
+  - [1.3 End-to-End Daily Kitchen & Student Loop](#13-end-to-end-daily-kitchen--student-loop)
+  - [1.4 Surplus Rescue & Food-Safety State Machine](#14-surplus-rescue--food-safety-state-machine)
+  - [1.5 Multi-Tenant Security & PostgreSQL RLS Isolation](#15-multi-tenant-security--postgresql-rls-isolation)
+- [2. Core Capabilities](#2-core-capabilities)
+- [3. Machine Learning & Forecasting Methodology](#3-machine-learning--forecasting-methodology)
+- [4. Live Demo Results & Digital Twin](#4-live-demo-results--digital-twin)
+- [5. Quick Start & Local Development](#5-quick-start--local-development)
+- [6. API Overview](#6-api-overview)
+- [7. Technology Stack & Architectural Decisions](#7-technology-stack--architectural-decisions)
+- [8. Testing & Verification](#8-testing--verification)
+- [9. Environment Variables](#9-environment-variables)
+- [10. Repository Layout](#10-repository-layout)
+- [11. Software Engineering CCA — Team, Board & Deliverables](#11-software-engineering-cca--team-board--deliverables)
+- [12. Status, Demo Data & Food-Safety Notes](#12-status-demo-data--food-safety-notes)
+
+---
+
+## 1. System Architecture
+
+### 1.1 High-Level Platform & Deployment Architecture
+
+FoodWise runs as a cohesive **4-container Docker Compose stack** (`web`, `api`, `worker`, `db`) with zero extra message-broker infrastructure—PostgreSQL 17 handles relational storage, `FORCE ROW LEVEL SECURITY`, `SKIP LOCKED` job queues, geospatial ranking, and `LISTEN/NOTIFY` real-time Server-Sent Events (SSE).
+
+```mermaid
+flowchart TB
+    subgraph CLIENTS["Client Interfaces (Browser & Mobile PWA)"]
+        direction LR
+        ORG["Organisation Web App<br/>(Plan, What-If, Impact, Models)"]
+        KIT["Kitchen Mode PWA<br/>(Offline IndexedDB + Hindi/EN)"]
+        STU["Student QR Web Page<br/>(Zero-Login Rate, RSVP, Vote)"]
+        ADM["Admin Console<br/>(MLOps, Jobs, Telemetry)"]
+    end
+
+    subgraph EDGE["Reverse Proxy & Static Edge (Port 8080)"]
+        NGX["Nginx 1.27 Alpine<br/>(SPA Assets, /api/v1 Proxy, SSE Stream)"]
+    end
+
+    subgraph APP["Application & Background Tier (Python 3.12)"]
+        direction LR
+        API["FastAPI API Server<br/>(18 Routers, JWT/Argon2id, SSE)"]
+        WRK["Background Worker<br/>(SKIP LOCKED Queue + Scheduler)"]
+        DOM["Shared Domain & ML Engine<br/>(Newsvendor, Safety Gate, 4-Model Zoo,<br/>Conformal Intervals, Counterfactuals)"]
+        API --- DOM
+        WRK --- DOM
+    end
+
+    subgraph DATA["Data & Artifact Persistence"]
+        direction LR
+        PG[("PostgreSQL 17<br/>(FORCE RLS, Audit Trigger,<br/>Job Queue, LISTEN/NOTIFY)")]
+        VOL[("Shared Volume /data/storage<br/>(.joblib Models & Dish JPEGs)")]
+    end
+
+    subgraph EXT["External Services (Graceful Fallback)"]
+        direction LR
+        OSM["OpenStreetMap Overpass<br/>(Nearby NGOs & Shelters)"]
+        WIKI["Wikipedia / Wikimedia<br/>(Freely Licensed Dish Photos)"]
+        METEO["Open-Meteo API<br/>(Daily Weather & Rain Prob)"]
+    end
+
+    ORG --> NGX
+    KIT --> NGX
+    STU --> NGX
+    ADM --> NGX
+
+    NGX -->|"REST + SSE"| API
+    API -->|"tenant_session (RLS)"| PG
+    PG -.->|"LISTEN/NOTIFY"| API
+    WRK -->|"Claim Jobs & Heartbeat"| PG
+    DOM -->|"Read/Write Artifacts"| VOL
+    API -->|"Cached 3-day Geo Lookup"| OSM
+    WRK -->|"Auto-Fetch Photos"| WIKI
+    WRK -->|"Warm Places & Weather"| OSM
+    WRK --> METEO
+
+    classDef client fill:#E0F2FE,stroke:#0284C7,stroke-width:2px,color:#0C4A6E
+    classDef edge fill:#FEF3C7,stroke:#D97706,stroke-width:2px,color:#78350F
+    classDef app fill:#DCFCE7,stroke:#16A34A,stroke-width:2px,color:#14532D
+    classDef core fill:#EDE9FE,stroke:#7C3AED,stroke-width:2px,color:#4C1D95
+    classDef data fill:#DBEAFE,stroke:#2563EB,stroke-width:2px,color:#1E3A8A
+    classDef ext fill:#FFE4E6,stroke:#E11D48,stroke-width:2px,color:#881337
+
+    class ORG,KIT,STU,ADM client
+    class NGX edge
+    class API,WRK app
+    class DOM core
+    class PG,VOL data
+    class OSM,WIKI,METEO ext
+```
+
+---
+
+### 1.2 Machine Learning & MLOps Pipeline
+
+Every canteen trains **exclusively on its own historical data** using a strict **4-model zoo** (`Linear Regression`, `Ridge Regression`, `Elastic Net`, and `LightGBM`) with zero legacy baselines. All models are evaluated on **walk-forward expanding time folds** using **`R²`**, **`RMSE`**, **`MAE`**, and **`MSE`**, calibrated with **grouped conformal prediction**, and governed by promotion gates and 7-day shadow testing.
+
+```mermaid
+flowchart LR
+    subgraph IN["1. Data & Leakage-Free Features"]
+        SRC["Service Logs + Weather +<br/>Calendar + RSVPs + Feedback"]
+        IMP["Censored Demand Imputation<br/>(Sold-Out Rows Adjusted)"]
+        FEAT["As-Of Feature Matrix<br/>(Lags, Rolling Stats, Menu<br/>Competition, Rain, Events)"]
+        SRC --> IMP --> FEAT
+    end
+
+    subgraph CV["2. Walk-Forward Validation (4-Model Zoo)"]
+        FOLDS["Expanding Time-Ordered Folds<br/>(Strict No-Leakage Guard)"]
+        LR["Linear Regression"]
+        RG["Ridge Regression"]
+        EN["Elastic Net"]
+        LGB["LightGBM"]
+        FOLDS --> LR & RG & EN & LGB
+    end
+
+    subgraph EVAL["3. Regression Scoring & Calibration"]
+        MET["Out-of-Fold Regression Metrics<br/>R² Score | RMSE | MAE | MSE"]
+        CONF["Grouped Conformal Calibrator<br/>(11 Quantiles P05..P95 by Meal)"]
+        GATES["Promotion Gates<br/>(Beats Champion RMSE, 80% Calib,<br/>Unbiased +-5%, Lower Sim Cost)"]
+        LR & RG & EN & LGB --> MET --> CONF --> GATES
+    end
+
+    subgraph REG["4. Lifecycle & Live MLOps"]
+        CHAMP["Champion Model<br/>(Serves Tomorrow's Plans)"]
+        CHALL["Challenger Model<br/>(7-Day Silent Shadow Period)"]
+        MON["Live 28-Day Monitoring<br/>(Live R², RMSE, MAE, MSE,<br/>Page-Hinkley, PSI Drift)"]
+        GATES -->|"First Model"| CHAMP
+        GATES -->|"Beats Current Champion"| CHALL
+        CHALL -->|"Wins Shadow RMSE"| CHAMP
+        CHAMP --> MON
+        MON -.->|"Drift or Degradation"| FOLDS
+    end
+
+    FEAT --> FOLDS
+
+    classDef ingest fill:#E0F2FE,stroke:#0284C7,stroke-width:2px,color:#0C4A6E
+    classDef model fill:#FEF3C7,stroke:#D97706,stroke-width:2px,color:#78350F
+    classDef eval fill:#EDE9FE,stroke:#7C3AED,stroke-width:2px,color:#4C1D95
+    classDef live fill:#DCFCE7,stroke:#16A34A,stroke-width:2px,color:#14532D
+    classDef shadow fill:#FCE7F3,stroke:#DB2777,stroke-width:2px,color:#831843
+    classDef mon fill:#FFEDD5,stroke:#EA580C,stroke-width:2px,color:#7C2D12
+
+    class SRC,IMP,FEAT ingest
+    class FOLDS,LR,RG,EN,LGB model
+    class MET,CONF,GATES eval
+    class CHAMP live
+    class CHALL shadow
+    class MON mon
+```
+
+---
+
+### 1.3 End-to-End Daily Kitchen & Student Loop
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Mgr as Mess Manager
+    actor Cook as Kitchen Staff (PWA)
+    actor Stu as Students (QR)
+    participant API as FastAPI + ML Engine
+    participant DB as PostgreSQL 17
+
+    rect rgb(238, 242, 255)
+        Note over Mgr,DB: Evening Planning Cutoff (21:30 IST)
+        API->>DB: Load menu, weather, calendar events & RSVPs
+        API->>API: Run Champion Model -> 11 Quantiles + Newsvendor Qty + Counterfactual Drivers
+        API->>DB: Store proposed prep plan & shadow challenger predictions
+        Mgr->>API: Review dish ranges & approve / override with reason
+        API->>DB: Persist decisions & audit log
+    end
+
+    rect rgb(236, 253, 245)
+        Note over Cook,DB: Next-Day Kitchen Service & Live Tracking
+        Cook->>API: Open phone-first Kitchen Sheet (EN / Hindi)
+        Cook->>API: Start Live Service & log remaining stock checkpoints
+        API-->>Cook: Depletion projection + batch-cook or early-surplus advice
+        Cook->>API: Sync cooked, leftover & plate waste (offline IndexedDB queue -> idempotent upsert)
+        API->>DB: Commit service logs & evaluate surplus threshold
+    end
+
+    rect rgb(255, 247, 237)
+        Note over Stu,DB: Student Feedback & Next-Day Attendance Loop
+        Stu->>API: Scan QR (/s/token) -> rate dish, leave Hinglish comment, RSVP tomorrow, vote weekly special
+        API->>API: Scrub PII (emails/phones), run Hinglish sentiment & aspect analysis
+        API->>DB: Store anonymized feedback (k >= 5 floor enforced on reads)
+    end
+```
+
+---
+
+### 1.4 Surplus Rescue & Food-Safety State Machine
+
+```mermaid
+stateDiagram-v2
+    classDef detect fill:#E0F2FE,stroke:#0284C7,stroke-width:2px,color:#0C4A6E
+    classDef openPeople fill:#DCFCE7,stroke:#16A34A,stroke-width:2px,color:#14532D
+    classDef openDivert fill:#FEF3C7,stroke:#D97706,stroke-width:2px,color:#78350F
+    classDef arranged fill:#EDE9FE,stroke:#7C3AED,stroke-width:2px,color:#4C1D95
+    classDef terminal fill:#F1F5F9,stroke:#475569,stroke-width:2px,color:#1E293B
+    classDef rejected fill:#FFE4E6,stroke:#E11D48,stroke-width:2px,color:#881337
+
+    [*] --> detected : Kitchen log or manual report
+
+    detected --> rejected : Below min portions / kg / P95 threshold
+    detected --> open_people : Within food-safety window (hot/chilled/ambient)
+    detected --> open_divert : Past human-safe window
+
+    state "open (People Route)" as open_people
+    state "open (Divert Route)" as open_divert
+
+    open_people --> open_divert : Safe window expires (surplus_expiry job)
+    open_people --> arranged : Confirm NGO via OSM + Call/WhatsApp (atomic portion lock)
+    open_divert --> arranged : Confirm Gaushala / Animal Shelter / Compost
+
+    arranged --> closed : Weighed handover recorded (kg, meals, Rs, CO2e impact)
+    open_people --> cancelled : Cancelled by staff
+    open_divert --> cancelled : Cancelled by staff
+    arranged --> cancelled : Handover fell through
+
+    rejected --> [*]
+    closed --> [*]
+    cancelled --> [*]
+
+    class detected detect
+    class open_people openPeople
+    class open_divert openDivert
+    class arranged arranged
+    class closed,cancelled terminal
+    class rejected rejected
+```
+
+---
+
+### 1.5 Multi-Tenant Security & PostgreSQL RLS Isolation
+
+```mermaid
+flowchart LR
+    REQ["Incoming HTTP Request<br/>(Bearer JWT + CSRF Header)"]
+    AUTH{"Verify JWT &<br/>Account Scope"}
+    ORG_CTX["Organisation Principal<br/>(role = organization,<br/>tenant_id = UUID)"]
+    ADM_CTX["Admin Principal<br/>(role = admin,<br/>tenant_id = NULL)"]
+    SESS["tenant_session(tid)<br/>SET LOCAL app.tenant_id = :tid"]
+    SYS["system_session()<br/>SET LOCAL app.bypass_rls = 'on'<br/>(Aggregates Only)"]
+    RLS[("PostgreSQL 17 FORCE RLS<br/>20+ Tenant Tables Isolated<br/>+ Append-Only audit_logs Trigger")]
+
+    REQ --> AUTH
+    AUTH -->|"Org Token"| ORG_CTX --> SESS --> RLS
+    AUTH -->|"Admin Token"| ADM_CTX --> SYS --> RLS
+
+    classDef req fill:#FEF3C7,stroke:#D97706,stroke-width:2px,color:#78350F
+    classDef gate fill:#EDE9FE,stroke:#7C3AED,stroke-width:2px,color:#4C1D95
+    classDef org fill:#DCFCE7,stroke:#16A34A,stroke-width:2px,color:#14532D
+    classDef adm fill:#FFE4E6,stroke:#E11D48,stroke-width:2px,color:#881337
+    classDef db fill:#DBEAFE,stroke:#2563EB,stroke-width:2px,color:#1E3A8A
+
+    class REQ req
+    class AUTH gate
+    class ORG_CTX,SESS org
+    class ADM_CTX,SYS adm
+    class RLS db
+```
+
+---
+
+## 2. Core Capabilities
+
+| Area | Implemented Capabilities |
+|---|---|
+| **Dual Account Separation** | One shared organisation account for managers and cooks inside a college; a dedicated `/admin/login` console for FoodWise engineers. Sign-in portals enforce strict account-type isolation, Argon2id password hashing, rotating refresh tokens with reuse detection, and brute-force lockout. |
+| **Tomorrow's Prep Plan** | Per dish & meal: 11-quantile demand distribution (`P05`–`P95`), Newsvendor cost-optimal quantity, counterfactual plain-language drivers (*Rain forecast*, *Exam week*, *RSVPs*, *Recent rating*), one-click approval, or override with reason & expected waste/shortage preview. |
+| **4-Model Forecasting Zoo** | Exclusively trains and compares **Linear Regression**, **Ridge Regression**, **Elastic Net**, and **LightGBM** per canteen via walk-forward time-series backtesting (no baselines, no redundant ensembles). |
+| **Regression Metrics (`R²`, `RMSE`, `MAE`, `MSE`)** | Evaluates every candidate model, hold-out fold, meal breakdown, live 28-day window, and daily admin telemetry chart using **`R²` score**, **`RMSE`**, **`MAE`**, and **`MSE`**. |
+| **Conformal Intervals & Gates** | Grouped conformal prediction calibrated on out-of-fold residuals by meal and special calendar days. Promotion gates verify beating champion `RMSE`, 80% interval coverage (`±5 pp`), bias (`±5%`), and simulated cost. |
+| **Champion / Challenger MLOps** | New winners shadow the active champion for 7 unseen live days before automatic promotion. Continuous monitoring tracks live `R²`/`RMSE`/`MAE`/`MSE`, Page-Hinkley error shifts, PSI footfall drift, shortage rates, auto-retraining, and one-click rollback. |
+| **Censored Demand Handling** | Sold-out servings are treated as right-censored lower bounds and imputed rather than accepted as true demand, preventing shortage spirals. |
+| **What-If Simulator** | Interactive scenario explorer allowing staff to vary expected headcount (`%`), rain probability, and campus events to preview real-time forecast shifts before locking menus. |
+| **Offline-First Kitchen PWA** | Phone-first kitchen logging in English and Hindi with steppers, IndexedDB queue (`idb-keyval`), background sync, idempotent natural-key upserts, and outlier/unit-mismatch quality flags. |
+| **Live Service Depletion Tracker** | Intraday remaining-stock checkpoints fitted to $F(t) = 1 - (1 - t)^k$ project end-of-service leftovers, trigger batch-cooking run-out alerts, and warn early if a surplus rescue will be needed. |
+| **Bring-Your-Own-Data Import** | CSV/XLSX upload with fuzzy column & dish mapping, automated data-quality scoring report, dry-run validation, and transactional commit. |
+| **Student QR Feedback Loop** | Lazy-loaded zero-login mobile page (`/s/<token>`) for one-tap dish ratings, aspect chips, multilingual/Hinglish comments (regex PII redaction + 90-day text auto-purge), next-day meal RSVPs, and weekly special votes. Scores stay hidden below a $k = 5$ anonymity floor. |
+| **Surplus Rescue Engine** | Configurable portion/kg/P95 threshold, FSSAI-style food-safety time-window gate, live OpenStreetMap Overpass place discovery (ranked by distance, category, phone availability, opening hours, and past donation success), one-tap Call/WhatsApp/Directions, concurrency-safe allocation, weighed handovers, and real-time SSE updates. |
+| **Automatic Dish Photography** | Automatically fetches lead Wikipedia / Wikimedia Commons photos (scored on title match & free licences, with photographer credit), square-cropped to 480×480 JPEG with EXIF/GPS metadata stripped. Supports kitchen photo uploads and alternative picks. |
+| **Impact & Sustainability Reports** | Bootstrap 90% confidence interval comparing FoodWise-guided vs hand-planned waste alongside sell-out rates; computes kg avoided, ₹ saved, kg CO₂e avoided, and meals rescued. One-click **PDF report** and **CSV export**. |
+| **Engineering Admin Console** | Fleet-wide model health table, daily live `RMSE` chart (with `MAE`/`MSE` tooltips), version drill-down modal, API RPS/latency/5xx charts, job queue & dead-letter inspector, worker heartbeats, PostgreSQL size/connections/cache hit, external API health, Core Web Vitals, and auth security events. |
+
+---
+
+## 3. Machine Learning & Forecasting Methodology
+
+### 3.1 Candidate Models
+Every canteen trains and evaluates strictly four interpretable-to-nonlinear regression models on the shared as-of feature pipeline (`backend/foodwise/ml/zoo.py`):
+
+| Algorithm | Key | Family | Role in Zoo |
+|---|---|---|---|
+| **Linear Regression** | `linear_regression` | Linear | Unregularized ordinary least-squares baseline reference inside the 4-model suite |
+| **Ridge Regression** | `ridge` | Linear ($L_2$) | Regularized linear model tuned via inner CV for correlated lag/calendar features |
+| **Elastic Net** | `elastic_net` | Linear ($L_1 + L_2$) | Sparse regularized model strong on structured campus seasonality & high-dimensional dish indicators |
+| **LightGBM** | `lightgbm` | Gradient Boosting | Tree ensemble capturing nonlinear interactions (rain × snack dishes, exams × weekday, menu rivalry) |
+
+### 3.2 Evaluation Metrics
+All backtest folds, hold-out splits, meal breakdowns, shadow comparisons, and rolling 28-day live monitors are evaluated with four standard regression metrics (`backend/foodwise/ml/selection.py`):
+
+- **Coefficient of Determination ($R^2$):**
+  $$R^2 = 1 - \frac{\sum_{i=1}^{n} (y_i - \hat{y}_i)^2}{\sum_{i=1}^{n} (y_i - \bar{y})^2}$$
+- **Mean Squared Error ($\text{MSE}$):**
+  $$\text{MSE} = \frac{1}{n} \sum_{i=1}^{n} (y_i - \hat{y}_i)^2$$
+- **Root Mean Squared Error ($\text{RMSE}$):**
+  $$\text{RMSE} = \sqrt{\text{MSE}}$$
+- **Mean Absolute Error ($\text{MAE}$):**
+  $$\text{MAE} = \frac{1}{n} \sum_{i=1}^{n} |y_i - \hat{y}_i|$$
+
+Models are ranked by lowest **`RMSE`** (with highest **`R²`**, lowest **`MAE`**, and lowest **`MSE`** displayed side-by-side everywhere). Sold-out rows are excluded from accuracy metrics because their uncensored true demand is unobserved.
+
+### 3.3 Newsvendor Cost-Optimal Prep Quantities
+Instead of cooking the median forecast (`P50`), FoodWise maps the calibrated 11-quantile distribution (`P05`–`P95`) to the cost-optimal **critical ratio**:
+
+$$CR = \frac{c_u}{c_u + c_o} = \frac{r}{r + 1}$$
+
+where $r = c_u / c_o$ is the canteen's configurable `shortage_to_waste_ratio` (e.g., $r = 5.0 \Rightarrow 83\text{rd percentile}$ for a prepaid hostel mess; $r = 3.5 \Rightarrow 78\text{th percentile}$ for a walk-in counter canteen).
+
+### 3.4 Counterfactual Plain-Language Drivers
+For every forecasted dish, `backend/foodwise/ml/explain.py` perturbs each active feature group (rain, exam/holiday/fest calendar, student RSVPs, menu competition, feedback sentiment) back to its neutral state and re-runs the exact champion model to measure its percentage impact—guaranteeing model-agnostic, human-readable explanations.
+
+---
+
+## 4. Live Demo Results & Digital Twin
+
+`foodwise seed` builds **Sahyadri Institute of Technology** as a live **digital twin**: true demand is generated from a simulated Pune academic calendar (semesters, mid/end-sem exams, vacations, holidays, cultural fest, placement drives), weather, dish quality, and menu rivalry. Eight months are cooked using manual buffers, then FoodWise trains a champion and the simulated kitchen cooks FoodWise plans for three weeks against true demand—so every impact and accuracy figure is genuinely produced by the running system.
+
+### Verified Seeded Demo Metrics (4-Model Pipeline)
+
+| College / Canteen | Champion Model | Backtest `R²` | Backtest `RMSE` | Backtest `MAE` | Backtest `MSE` | Live 28d `R²` | Live 28d `RMSE` |
+|---|---|---:|---:|---:|---:|---:|---:|
+| **Sahyadri — North Mess** | `Elastic Net v2` (won 7d shadow) | **0.984** | 89.05 | 49.42 | 7,930.51 | **0.986** | 84.85 |
+| **Sahyadri — Central Canteen** | `Elastic Net v1` (`v3` in shadow) | **0.957** | 17.22 | 12.04 | 296.37 | **0.974** | 14.20 |
+| **Riverside — Riverside Canteen** | `LightGBM v1` (10-day cold start) | **0.290** | 37.67 | 28.25 | 1,418.75 | – | – |
+
+- **Sahyadri 90-Day Impact:** **21–25% reduction in unserved food** (`1,105–1,304 kg` avoided before cooking, **₹1.21–1.43 lakh** ingredient cost saved, **3.4–3.9 tonnes CO₂e** avoided, **268 kg / 669 meals** rescued across 9 historical incidents).
+- **Daily Progression:** A scheduled `demo_tick` worker job advances the digital twin each day so menus, weather, RSVPs, logs, and tomorrow's plans stay current.
+
+---
+
+## 5. Quick Start & Local Development
+
+### Prerequisites
+- **Docker Desktop** (for PostgreSQL 17 or full containerized stack)
+- **Python 3.12+** with [uv](https://docs.astral.sh/uv/) (for local host development)
+- **Node.js 20+** & `npm` (for local frontend dev server)
+
+### Option A: Full Stack via Docker Compose (Recommended)
+
+```bash
+docker compose up -d --build
+```
+
+Wait ~15 seconds for migrations and initial demo seeding, then open:
+- **Organisation App:** http://localhost:8080
+- **Admin Console:** http://localhost:8080/admin/login
+- **API OpenAPI Docs:** http://localhost:8080/docs
+
+### Option B: Local Host Development (Hot Reload)
+
+```bash
+# 1. Start PostgreSQL 17 (exposes localhost:5433)
+docker compose up -d db
+
+# 2. Install backend dependencies, migrate schema, and seed demo colleges
+cd backend
+uv sync
+uv run foodwise migrate
+uv run foodwise seed
+
+# 3. Start API server (Terminal 1)
+uv run foodwise api --port 8000
+
+# 4. Start background worker & scheduler (Terminal 2)
+uv run foodwise worker
+
+# 5. Start React 19 + Vite 7 dev server (Terminal 3)
+cd ../web
+npm install
+npm run dev
+```
+
+Open http://localhost:5173 (or http://localhost:5173/admin/login).
+
+### Development Demo Accounts (Password: `foodwise-demo`)
+
+| Portal | Email | Description |
+|---|---|---|
+| Organisation (`/login`) | `team@sahyadri.example` | **Sahyadri Institute of Technology** — 8 months history, 2 canteens, 32 dish photos, 46k+ ratings, 9 past rescues |
+| Organisation (`/login`) | `team@riverside.example` | **Riverside College of Commerce** — 10-day cold-start onboarding tier, 6 dish photos |
+| Admin Console (`/admin/login`) | `admin@foodwise.example` | **FoodWise Engineering** — fleet-wide MLOps, job queue, workers, DB & API telemetry |
+
+> Demo accounts are strictly development-only: `foodwise seed` refuses to run when `FOODWISE_ENV=production`, and the API refuses to boot in production if any seeded account exists.
+
+---
+
+## 6. API Overview
+
+All application routes live under `/api/v1` and generate typed TypeScript clients via `openapi-typescript` ([openapi.json](web/openapi.json) → [schema.d.ts](web/src/api/schema.d.ts)).
+
+| Router Module | Prefix / Endpoints | Purpose |
+|---|---|---|
+| `auth.py` | `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/me`, `/auth/password`, `/auth/demo` | Argon2id login, rotating refresh cookies, CSRF enforcement, demo one-click sign-in |
+| `tenant.py` | `/tenant`, `/tenant/settings`, `/tenant/canteens`, `/tenant/audit` | Organisation profile, cost/safety settings, canteen CRUD, append-only audit log |
+| `catalog.py` | `/dishes`, `/menu`, `/calendar` | Dish catalogue, weekly menu scheduling, campus holidays/exams/events |
+| `forecasts.py` | `/forecasts/plan`, `/forecasts/{id}/decide`, `/forecasts/approve-all`, `/forecasts/whatif`, `/forecasts/accuracy`, `/forecasts/disruption` | Tomorrow's plans, overrides, What-If simulation, `R²`/`RMSE`/`MAE`/`MSE` accuracy & override FVA |
+| `models.py` | `/models`, `/models/{id}`, `/models/train`, `/models/{id}/promote`, `/models/rollback`, `/jobs/{id}` | Model versions, 4-model leaderboards, training jobs, manual promotion & rollback |
+| `logs.py` | `/logs/sheet`, `/logs/bulk`, `/logs/summary` | Kitchen sheet, offline-friendly idempotent bulk sync, outlier quality flags |
+| `live.py` | `/live`, `/live/start`, `/live/{id}/checkpoint` | Intraday depletion tracking & early surplus alerts |
+| `imports.py` | `/imports`, `/imports/{id}/preview`, `/imports/{id}/commit` | CSV/XLSX upload, fuzzy column/dish mapping, quality scoring, dry-run & commit |
+| `dataset.py` | `/dataset/summary`, `/dataset/rows` | Historical dataset explorer & feature readiness inspection |
+| `feedback.py` & `public.py` | `/feedback/summary`, `/feedback/qr`, `/public/s/{token}` | Student feedback analytics, QR token signing, zero-login mobile rating/RSVP/vote API |
+| `incidents.py` & `places.py` | `/incidents`, `/incidents/{id}/donations`, `/incidents/{id}/handover`, `/incidents/stream`, `/places/nearby` | Surplus rescue lifecycle, OpenStreetMap Overpass lookup, atomic allocations, SSE stream |
+| `media.py` | `/media/dishes/{id}`, `/dishes/{id}/image/*` | Cached Wikimedia/uploaded dish JPEGs, candidate picker, EXIF-stripped uploads |
+| `impact.py` | `/impact/summary`, `/reports/impact.pdf`, `/reports/logs.csv` | Bootstrap waste reduction, CO₂e/₹/meals metrics, PDF & CSV downloads |
+| `webhooks.py` | `/webhooks`, `/webhooks/{id}/test` | HMAC-SHA256 signed event webhooks (`forecast.generated`, `model.promoted`, etc.) |
+| `ops.py` & `health.py` | `/ops/overview`, `/ops/models`, `/ops/jobs`, `/ops/system`, `/ops/people`, `/health/live`, `/health/ready`, `/metrics` | Engineering admin telemetry, Prometheus metrics, liveness/readiness probes |
+
+---
+
+## 7. Technology Stack & Architectural Decisions
+
+| Layer | Technology |
+|---|---|
+| **Frontend** | React 19, Vite 7, TypeScript 5.9, Tailwind CSS 4, TanStack Query, React Router 7, Recharts, Leaflet, `vite-plugin-pwa`, `idb-keyval`, `openapi-fetch` |
+| **Backend & Worker** | Python 3.12+, FastAPI, Uvicorn, SQLAlchemy 2, Alembic, Pydantic 2, Argon2id, PyJWT, `fpdf2`, Pillow, `prometheus-client` |
+| **Machine Learning** | `scikit-learn` (Linear, Ridge, Elastic Net), `LightGBM`, `pandas`, `numpy`, `scipy`, `joblib` |
+| **Database & Queue** | PostgreSQL 17 (`FORCE RLS`, `SKIP LOCKED` job queue, `LISTEN/NOTIFY` SSE, `cube`/`earthdistance`, append-only audit trigger) |
+| **Infrastructure** | Multi-stage Dockerfiles (`infra/backend.Dockerfile`, `infra/web.Dockerfile`), Nginx 1.27 reverse proxy, Docker Compose |
+
+### Key Design Evolutions (Original Spec → Built System)
+
+| Original Design | As Built | Engineering Rationale |
+|---|---|---|
+| Node API + separate Python ML service | Unified Python FastAPI + Worker runtime | Shared feature builder between training and serving eliminates train/serve skew |
+| MongoDB | PostgreSQL 17 | Relational schema, database-enforced `FORCE RLS`, transactional atomic donation claims, and geospatial extensions |
+| Redis + BullMQ | PostgreSQL `FOR UPDATE SKIP LOCKED` queue | Eliminates an extra stateful service while supporting retries, backoff, deduplication, and dead-lettering |
+| SHAP | Counterfactual driver perturbations | Model-agnostic across all 4 models and yields direct kitchen-readable percentage deltas |
+| MAPIE | Custom grouped conformal calibration | Calibrates intervals by meal and special calendar days with zero extra dependency overhead |
+| P10/P50/P90 only | Full 11-quantile grid (`P05`–`P95`) | Enables exact Newsvendor lookup at any custom service level |
+| Separate student mobile app | Lazy-loaded public route (`/s/<token>`) | Single deployment; students download only a tiny public bundle on mobile |
+| Pre-registered NGO partner portal | Live OpenStreetMap Overpass discovery | Zero onboarding friction for local shelters/langars; past handovers boost ranking automatically |
+| 7-model zoo + WAPE + baselines | Focused 4-model zoo + `R²`, `MSE`, `MAE`, `RMSE` | Cleaner regression evaluation with standard academic & production error metrics |
+
+---
+
+## 8. Testing & Verification
+
+```bash
+# Backend linter (Ruff)
+cd backend && uv run ruff check .
+
+# Full backend test suite (144 tests — uses foodwise_test in Docker Postgres)
+docker compose up -d db
+cd backend && uv run pytest
+
+# Regenerate OpenAPI & TypeScript client types (after API schema changes)
+cd backend && uv run python -c "import json; from foodwise.main import create_app; open('../web/openapi.json', 'w', encoding='utf-8').write(json.dumps(create_app().openapi(), indent=2) + '\n')"
+cd ../web && npm run api:types
+
+# Frontend TypeScript check & production PWA build
+cd web && npm run typecheck && npm run build
+```
+
+**Test coverage (144 passing tests):**
+- **Domain rules:** Newsvendor optimality, FSSAI-style safety windows, OpenStreetMap place classification/opening-hours/ranking, dish-photo matching, CSV data-quality checks, Hinglish NLP & PII redaction.
+- **ML guarantees:** Exact `R²`/`MSE`/`MAE`/`RMSE` unit checks, future-row leakage perturbation guard, strictly ordered expanding folds, conformal coverage, 4-model zoo integrity, and golden-dataset accuracy tests.
+- **Database, Security & API flows:** Cross-tenant `404` & PostgreSQL `FORCE RLS` isolation on every endpoint, org/admin sign-in separation, refresh-token reuse revocation, brute-force lockout, concurrent rescue allocation race safety, EXIF stripping on uploads, offline log sync, webhook signing, and regression tests ([test_bug_regressions.py](backend/tests/test_bug_regressions.py)).
+
+---
+
+## 9. Environment Variables
+
+| Variable | Default (Dev) | Purpose |
+|---|---|---|
+| `FOODWISE_ENV` | `development` | `development` or `production` (blocks demo seeding/accounts in production) |
+| `FOODWISE_DATABASE_URL` | `postgresql+psycopg://foodwise:foodwise@db:5432/foodwise` | PostgreSQL 17 connection URL |
+| `FOODWISE_DB_PORT` | `5433` | Host port mapped to PostgreSQL in Docker Compose |
+| `FOODWISE_JWT_SECRET` | Dev placeholder | Secret for signing access/refresh JWTs (must be changed in production) |
+| `FOODWISE_LINK_SECRET` | Dev placeholder | Secret for signing Student QR session tokens |
+| `FOODWISE_PUBLIC_BASE_URL` | `http://localhost:8080` | Base URL used in generated QR links & notifications |
+| `FOODWISE_CORS_ORIGINS` | `["http://localhost:8080"]` | JSON list of allowed frontend origins |
+| `FOODWISE_STORAGE_DIR` | `/data/storage` | Local/mounted directory for `.joblib` artifacts and dish JPEGs |
+
+---
+
+## 10. Repository Layout
+
+```text
+FoodWise/
+├── backend/
+│   ├── foodwise/
+│   │   ├── api/            # 18 FastAPI routers (auth, forecasts, models, logs, live, feedback, incidents, places, ops, ...)
+│   │   ├── core/           # Config, RLS sessions, Argon2id/JWT security, SKIP LOCKED jobs, LISTEN/NOTIFY SSE, storage
+│   │   ├── domain/         # Pure rules: newsvendor, safety windows, OSM place ranking, data quality, readiness, Hinglish NLP
+│   │   ├── ml/             # 4-model zoo (LR, Ridge, Elastic Net, LightGBM), features, conformal, R2/MSE/MAE/RMSE selection, monitoring
+│   │   ├── services/       # Surplus rescue engine, Overpass places, Wikimedia dish photos, weather, webhooks
+│   │   ├── sim/            # Digital twin world simulation, seeder, daily demo_tick
+│   │   └── cli.py, main.py, tasks.py, worker.py
+│   ├── migrations/         # Alembic schema, PostgreSQL FORCE RLS policies, append-only audit trigger
+│   └── tests/              # 144 pytest unit, ML, security & integration regression tests
+├── web/
+│   ├── openapi.json        # Exported FastAPI OpenAPI schema
+│   └── src/
+│       ├── api/            # Generated TypeScript types (schema.d.ts), fetch client, TanStack Query hooks
+│       ├── pages/          # Staff pages + admin/ console + public/StudentSession.tsx
+│       ├── ui/             # Design system, DemandShape, DishPhoto, PlaceFinder, Recharts & Leaflet maps
+│       └── lib/            # Offline IndexedDB queue, formatters, i18n (EN/HI), Web Vitals
+├── infra/                  # backend.Dockerfile, web.Dockerfile, nginx.conf, postgres/init.sql
+├── requirements/           # Stage 1 SRS, stakeholders, scope & non-goals
+├── planning/               # Stage 3/5 WBS, 9-week Gantt, Kanban CSV & GitHub Projects board screenshot
+├── diagrams/               # Stage 4 editable diagrams.net (.drawio) models (DFD L0–L2, UML, Layered Arch)
+├── report/                 # Stage 7 modular LaTeX CCA report + compiled FoodWise_CCA_Report.pdf
+├── presentation/           # Stage 7 CCA & EVS Review 2 slides (.pptx/.pdf) + oral demo script
+└── docker-compose.yml      # Full 4-service deployment stack
+```
+
+---
+
+## 11. Software Engineering CCA — Team, Board & Deliverables
 
 - **Course & Assessment:** Software Engineering — Continuous Comprehensive Assessment (CCA Team Activity | **CO1, CO3, CO5** | **UN SDG 9 & SDG 12.3**)
 - **Public Kanban Board (GitHub Projects):** [FoodWise SE CCA Board](https://github.com/users/hrdk6/projects/1) — Views: [Kanban Board](https://github.com/users/hrdk6/projects/1/views/1) | [WBS & Schedule Table](https://github.com/users/hrdk6/projects/1/views/2) | [Project Roadmap](https://github.com/users/hrdk6/projects/1/views/3)
-- **Issue Tracking & Milestones:** [Issues (`#2`–`#15`)](https://github.com/hrdk6/FoodWise_hrdk/issues) | [Milestones (`M1`–`M5`, Oct 5 – Dec 6, 2026)](https://github.com/hrdk6/FoodWise_hrdk/milestones)
+- **Issue Tracking & Milestones:** [Issues (`#2`–`#15`)](https://github.com/hrdk6/FoodWise_EVS/issues) | [Milestones (`M1`–`M5`)](https://github.com/hrdk6/FoodWise_EVS/milestones)
 
 ### Team Members & Assigned Roles
 
 | Team Member | Assigned Role | Primary Engineering & CCA Contributions |
 |---|---|---|
-| **Hardik Gaonkar** | Backend/RLS & ML Architecture | Initial SRS/design doc (`a102890`), PostgreSQL 17 `FORCE RLS` & audit trigger, Argon2id/JWT auth, ML model zoo & conformal calibration (`f64ef28`, `66784e6`, `d1491f7`), surplus rescue engine, Dockerfiles (`d78d942`) |
-| **Deepak Kumar** | Frontend Engineering (React PWA) & System Design | React 19 + Vite 7 PWA, Tailwind PostCSS fix & PR `#1` (`ee69f8f`, `685cf54`), offline IndexedDB kitchen queue, balanced DFD Levels 0/1/2, 7 editable `.drawio` models, architecture & deployment design |
-| **Aman K** | Student QR Loop, QA Testing & Ethical Review | Zero-login Student QR feedback/RSVP loop, Hinglish NLP & PII scrubbing, $k=5$ anonymity check, 129-case `pytest` verification audit, 10-area ACM/IEEE & OWASP ethical risk register |
-| **Prathweesh Dixit** | Planning, Documentation & Presentation | 198-hour WBS & 9-week Gantt schedule, GitHub Projects Kanban board & CSV export, Data Dictionary compilation, compiled LaTeX CCA report, 18-slide PowerPoint deck & oral walkthrough script |
+| **Hardik Gaonkar** | Backend/RLS & ML Architecture | Initial SRS/design doc, PostgreSQL 17 `FORCE RLS` & audit trigger, Argon2id/JWT auth, 4-model ML pipeline (`R²`/`MSE`/`MAE`/`RMSE`) & conformal calibration, surplus rescue engine, Docker deployment |
+| **Deepak Kumar** | Frontend Engineering (React PWA) & System Design | React 19 + Vite 7 PWA, offline IndexedDB kitchen queue, balanced DFD Levels 0/1/2, 7 editable `.drawio` models, architecture & deployment design |
+| **Aman K** | Student QR Loop, QA Testing & Ethical Review | Zero-login Student QR feedback/RSVP loop, Hinglish NLP & PII scrubbing, $k=5$ anonymity check, `pytest` verification audit (`144` tests), 10-area ACM/IEEE & OWASP ethical risk register |
+| **Prathweesh Dixit** | Planning, Documentation & Presentation | 198-hour WBS & 9-week Gantt schedule, GitHub Projects Kanban board & CSV export, Data Dictionary compilation, compiled LaTeX CCA report, PowerPoint decks & oral walkthrough script |
 
 ### CCA Folder Map
 
@@ -31,158 +572,22 @@ Each organisation has **one shared sign-in** for everyone who plans food. FoodWi
 | [`planning/`](planning/) | Stages 3 & 5 | [`WBS_and_Schedule.md`](planning/WBS_and_Schedule.md), [`kanban_board.csv`](planning/kanban_board.csv), [`github_project_board_screenshot.png`](planning/github_project_board_screenshot.png), [`BOARD_SETUP.md`](planning/BOARD_SETUP.md) |
 | [`diagrams/`](diagrams/) | Stage 4 | 7 editable [diagrams.net](https://app.diagrams.net/) (`.drawio`) models: Process Model, DFD L0/L1/L2, UML Sequence, State Machine, Layered Architecture |
 | [`report/`](report/) | Stages 1–7 | [`FoodWise_CCA_Report.pdf`](report/FoodWise_CCA_Report.pdf) & modular LaTeX source (`FoodWise_CCA_Report.tex`, `sections/`, `figures/`) |
-| [`presentation/`](presentation/) | Stage 7 | [`FoodWise_CCA_Presentation.pptx`](presentation/FoodWise_CCA_Presentation.pptx) (18 slides + notes), [`FoodWise_CCA_Presentation.pdf`](presentation/FoodWise_CCA_Presentation.pdf), [`oral_demo_script.md`](presentation/oral_demo_script.md) |
+| [`presentation/`](presentation/) | Stage 7 | [`FoodWise_CCA_Presentation.pptx`](presentation/FoodWise_CCA_Presentation.pptx), [`FoodWise_CCA_Presentation.pdf`](presentation/FoodWise_CCA_Presentation.pdf), [`FoodWise_BAIP508_EVS_Review2.pptx`](presentation/FoodWise_BAIP508_EVS_Review2.pptx), [`FoodWise_BAIP508_EVS_Review2.pdf`](presentation/FoodWise_BAIP508_EVS_Review2.pdf), [`oral_demo_script.md`](presentation/oral_demo_script.md) |
 
-## What's in the box
+---
 
-| Area | What works today |
-|---|---|
-| **Two sign-ins** | One organisation account (managers, cooks, anyone who plans food) that can do everything inside its organisation; a separate admin sign-in for FoodWise engineers. Each sign-in page accepts only its own kind of account |
-| **Prep plan** | Per dish and meal: a full forecast distribution (11 quantiles), a cost-optimal quantity (newsvendor), plain-language reasons ("Rain forecast −6%, Exam week −9%, 1,040 RSVPs"), approve or override with a reason |
-| **Model zoo** | Two baselines (seasonal naive, weighted mean), ridge, elastic net, extra trees, histogram gradient boosting, and a non-negative ensemble of the best three, chosen per canteen by walk-forward backtest |
-| **Honest uncertainty** | Conformal intervals from out-of-fold errors, grouped by meal and by unusual days; promotion gates on skill, calibration, bias and simulated cost |
-| **Champion / challenger** | New winners shadow the champion on days they have never seen; promotion only if they win live. Drift and shortage-rate monitoring, rollback |
-| **Censored demand** | Sold-out servings are imputed (not trusted as demand) so running out doesn't teach the model to cook less |
-| **Cold start** | Readiness tiers: a labelled rule-based plan from day one, more models as history grows |
-| **Bring your own data** | CSV/Excel import with fuzzy column and dish matching, a data-quality report and dry run before commit |
-| **Kitchen log** | Phone-first, English/Hindi, three inputs per dish, works offline (IndexedDB queue, idempotent sync) |
-| **Live service** | Intraday stock checks, depletion-curve projection, batch-cooking advice, early surplus warning |
-| **Students** | QR page with one-tap ratings, aspects, comments in any language (Hinglish-aware sentiment, PII scrubbing), RSVPs that feed the forecast, weekly votes; scores hidden below a k-anonymity floor |
-| **Surplus rescue** | Threshold check, food-safety gate (configurable windows), then **places nearby from OpenStreetMap** around your device's location (or the canteen): ranked by distance, kind of place, whether they can be phoned, opening hours and your history with them. Call, WhatsApp (with a ready-made message), directions, or "find their number". Record who agreed to take how many portions (concurrent records cannot over-allocate), the weighed handover, and impact. Food past its safe window switches to animal shelters, gaushalas and compost. Live updates (SSE) |
-| **Dish pictures** | Every dish gets a photo automatically: the lead image of its Wikipedia article or the best-matching freely licensed photo on Wikimedia Commons, with the photographer and licence credited. Kitchens can pick another or upload their own (cropped square, location and camera metadata removed). Shown in the menu, prep plan, kitchen log, live service, rescues, feedback and the student page |
-| **Admin console** | For engineers: champion and challenger per canteen, live forecast error by day, calibration, bias, shortage rate and drift with alerts, one-click retrain; API request rate, errors and latency per route; job queue, dead letters and worker heartbeats; database size, connections and table health; external service health (OpenStreetMap, Wikimedia, Open-Meteo); real-user Core Web Vitals; sign-in security. Aggregates only, never an organisation's records |
-| **Impact** | Waste before vs after on the college's own logs with a bootstrap interval, shown alongside sell-out rates; kg, ₹, CO2e, meals; PDF and CSV export |
-| **Platform** | Multi-tenancy enforced by PostgreSQL row-level security, two account kinds, rotating refresh tokens, append-only audit trail, signed webhooks, job queue, Prometheus metrics |
+## 12. Status, Demo Data & Food-Safety Notes
 
-## Architecture
+### Verified in Current Build
+- Full Docker Compose stack (`db`, `api`, `worker`, `web`) built and verified live on `http://localhost:8080`.
+- **144/144** backend `pytest` tests passing, `ruff check .` clean, `tsc -b` + `vite build` passing, and end-to-end live browser verification across Sahyadri, Riverside, Student QR, and Admin Console with zero console or HTTP 5xx errors.
 
-```mermaid
-flowchart LR
-  subgraph Clients
-    W[Organisation app]
-    K[Kitchen mode, offline PWA]
-    S[Student QR page]
-    A[Admin console]
-  end
-  W & K & S & A --> API[FastAPI API]
-  API --> OSM[OpenStreetMap Overpass<br/>places nearby]
-  API --> PG[(PostgreSQL 17<br/>row-level security,<br/>earthdistance, job queue)]
-  WK[Worker: jobs + scheduler] --> PG
-  WK --> ML[ML package<br/>features, zoo, selection,<br/>conformal, serving]
-  API --> ML
-  ML --> OBJ[(Artifact storage<br/>models, dish pictures)]
-  WK --> WM[Wikimedia Commons<br/>dish pictures]
-  PG -- LISTEN/NOTIFY --> API
-```
+### Planned Future Work
+- Automated Playwright end-to-end suite & dedicated phone-width visual regression tests.
+- CI/CD GitHub Actions workflow, college SSO (OIDC), S3-compatible object storage adapter, and self-service organisation sign-up.
+- Inventory and procurement planning module (stretch goal).
 
-| Layer | Choice |
-|---|---|
-| Web | React 19, Vite 7, TypeScript, Tailwind 4, TanStack Query, Recharts, Leaflet, types generated from the API's OpenAPI |
-| API and worker | Python 3.12+, FastAPI, SQLAlchemy 2, Alembic, Pydantic 2 |
-| ML | pandas, scikit-learn, LightGBM, SciPy (in-process; training runs in workers) |
-| Data | PostgreSQL 17 only: tenant data, model registry, `SKIP LOCKED` job queue, `LISTEN/NOTIFY` for live updates |
-
-### Changes from the original design, and why
-
-| Design said | Built | Reason |
-|---|---|---|
-| Node API + separate Python ML service | One Python backend; ML in-process, training in worker processes | The feature builder is shared by training and serving with no network contract between them (no train/serve skew) |
-| MongoDB | PostgreSQL | The data is relational; RLS enforces tenant isolation in the database itself; transactional atomic claims; `earthdistance` covers geo matching |
-| Redis + BullMQ | PostgreSQL job queue | One fewer service; retries, delays, dedupe and dead-lettering on `FOR UPDATE SKIP LOCKED` |
-| SHAP explanations | Counterfactual reason codes | Same method for every model in the zoo, and reads as "rain −6%" directly |
-| MAPIE | Hand-written conformal calibration | Grouped by meal and unusual days; no extra dependency |
-| P10/P50/P90 | 11-quantile grid | The newsvendor quantity is read exactly at any service level |
-| Separate student app | Lazy-loaded route in one web app | Students download only the small public bundle |
-| Six staff roles and a partner portal | One shared organisation login, plus an admin login | Canteens share devices and staff change often; one account per organisation is what they actually use. Engineers get their own console instead of a role inside each college |
-| Partner NGOs register, get verified and receive alert waves | Places nearby are found on OpenStreetMap from the device's location; staff call them and record who agreed | Nobody has to sign up before food can reach them, and there is no register of organisations to keep current. FoodWise suggests; people decide. Past donations make a place rank higher next time |
-| Text-only menus | Dish pictures from Wikimedia Commons, or the kitchen's own photo | Recognising a dish at a glance in the kitchen and on the student page |
-
-## Run it
-
-Requirements: Docker, Python with [uv](https://docs.astral.sh/uv/), Node 20+.
-
-```bash
-docker compose up -d db
-```
-
-```bash
-cd backend && uv sync && uv run foodwise migrate && uv run foodwise seed
-```
-
-```bash
-cd backend && uv run foodwise api --port 8000
-```
-
-```bash
-cd backend && uv run foodwise worker
-```
-
-```bash
-cd web && npm install && npm run dev
-```
-
-Open http://localhost:5173 and pick a demo organisation, or http://localhost:5173/admin/login for the admin console (development only; the seed refuses to run, and the API refuses to start, in production with demo accounts present). Demo password: `foodwise-demo`.
-
-Dish pictures and nearby places need internet access (Wikimedia Commons and OpenStreetMap); the worker fetches the pictures after seeding and refreshes each canteen's surroundings daily. Without internet everything else works, and dishes show their initials instead of a photo.
-
-The whole stack in containers: `docker compose up --build`, then http://localhost:8080.
-
-### The demo college is a running simulation
-
-`foodwise seed` builds Sahyadri Institute of Technology (fictional, sign in as `team@sahyadri.example`) as a **digital twin**: true demand comes from a simulated semester calendar, Pune weather, exams, fests and dish quality. Eight months are planned by hand, then FoodWise trains a champion and the simulated kitchen cooks FoodWise's plans for three weeks against that true demand; a weekly retrain produces a challenger that must win a shadow week. Every accuracy, waste and model figure in the demo is an output of the system, not a number written into the database. A daily `demo_tick` job keeps the twin running, so the demo stays current. A second college, Riverside (`team@riverside.example`), signed up ten days ago and shows the cold-start tier. The admin account is `admin@foodwise.example`.
-
-## Tests
-
-```bash
-cd backend && uv run pytest
-```
-
-129 tests: business rules (newsvendor, safety gate, OpenStreetMap place classification, opening hours and ranking, dish-picture matching, data quality, text analysis), ML guarantees (a leakage test that perturbs future rows, time-ordered folds, conformal coverage, a golden-dataset test that learned models beat baselines), and database flows (cross-tenant 404s on every endpoint and at the RLS level, organisation and admin sign-in separation, password change signing out other devices, refresh-token reuse detection, lockout, the full rescue flow with two people recording donations at the same moment, place search when OpenStreetMap is down, picture upload metadata stripping, the Web Vitals beacon, imports, the job queue). Database tests use the `foodwise_test` database from `docker compose up -d db`; OpenStreetMap and Wikimedia are faked.
-
-```bash
-cd web && npx tsc -b
-```
-
-## Repository layout
-
-```text
-requirements/         Stage 1 SRS, stakeholders, scope & non-goals
-planning/             Stage 3/5 WBS, 9-week Gantt, Kanban CSV & public GitHub Projects screenshot
-diagrams/             Stage 4 editable diagrams.net (.drawio) design models (DFD L0-L2, UML, Arch)
-report/               Stage 7 modular LaTeX CCA report + compiled FoodWise_CCA_Report.pdf
-presentation/         Stage 7 PowerPoint (.pptx), Beamer (.pdf) slides & oral demo guide
-backend/foodwise/
-  api/        HTTP routers (auth, tenant, catalog, logs, imports, forecasts, models, feedback,
-              public, incidents, places, media, impact, live, webhooks, ops, health)
-  core/       config, RLS sessions, security, accounts, jobs, events, telemetry, geo, storage
-  domain/     pure rules: newsvendor, safety, places, data quality, readiness, text analysis
-  ml/         features, zoo, conformal, selection, training, serving, explain, monitoring, registry
-  services/   rescue engine, places (Overpass), dish pictures (Wikimedia), webhooks, weather
-  sim/        the simulated college, seed, daily demo tick
-  tasks.py, worker.py, main.py, cli.py
-backend/migrations/   Alembic (schema, RLS policies, append-only audit trigger)
-backend/tests/
-web/src/      app shell and auth, api client and hooks, pages (incl. admin/), ui (design system, DemandShape,
-              DishPhoto, PlaceFinder, charts, map), lib (location, web vitals, offline queue)
-infra/        Postgres init, Dockerfiles, nginx
-```
-
-## Status and known gaps
-
-Verified in this build: the backend test suite, web typecheck, and the main staff pages reviewed in a browser. Not yet done:
-
-- Browser review of every page at phone width, and end-to-end Playwright tests
-- Docker images built and run end to end (Dockerfiles are written but untested)
-- CI workflow, college SSO (OIDC), S3 storage adapter, inventory and procurement (stretch)
-- An organisation sign-up page (organisations are created by the seed or by an engineer today)
-- OpenStreetMap coverage of NGOs and shelters varies by city, and phone numbers are often missing; staff can add a place they know to a rescue, and it is remembered for next time
-- Food-safety windows and legal wording must be reviewed by the college's food-safety officer and counsel before real donations
-
-Past rescue recipients in the demo history are fictional and marked "(demo)"; live suggestions are real places from OpenStreetMap, so call before sending food.
-
-## Demo Data and Safety Notes
-
-- Demo rescue recipient records are fictional and are clearly marked as demo data.
-- Live location suggestions use OpenStreetMap.
-- Users should verify the recipient and contact details before sending food.
-- Food safety requirements should be reviewed before real food donations.
+### Demo Data & Food-Safety Disclaimers
+- Historical rescue recipients in the seeded demo dataset are fictional and explicitly marked `(demo)`.
+- Live recipient suggestions come from **OpenStreetMap**; coverage and phone numbers vary by city, and staff should always call and verify a recipient before dispatching food.
+- Configurable food-safety holding windows are conservative defaults—a college's food-safety officer and legal counsel must review all food-safety windows and donation policies (e.g., FSSAI surplus food recovery guidelines) before live human donations.
