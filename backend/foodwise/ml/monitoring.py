@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from foodwise.db.models import CalendarDay, Forecast, ModelVersion, ServiceLog
 from foodwise.ml import registry
+from foodwise.ml.selection import mae, mse, r2_score, rmse
 from foodwise.ml.training import promote
 
 
@@ -79,9 +80,14 @@ def evaluate_canteen(db: Session, canteen_id: uuid.UUID, today: date) -> dict:
     if len(df) >= 20:
         recent = df[df["service_date"] >= today - timedelta(days=28)]
         y, p = recent["actual"].to_numpy(float), recent["p50"].to_numpy(float)
-        if y.sum() > 0:
-            result["live_wape"] = round(float(np.abs(y - p).sum() / y.sum()), 4)
-            result["live_bias"] = round(float((p - y).sum() / y.sum()), 4)
+        if len(y) > 0:
+            r2_v, mse_v, mae_v, rmse_v = r2_score(y, p), mse(y, p), mae(y, p), rmse(y, p)
+            result["live_r2"] = round(r2_v, 4) if np.isfinite(r2_v) else None
+            result["live_mse"] = round(mse_v, 2) if np.isfinite(mse_v) else None
+            result["live_mae"] = round(mae_v, 2) if np.isfinite(mae_v) else None
+            result["live_rmse"] = round(rmse_v, 2) if np.isfinite(rmse_v) else None
+            if y.sum() > 0:
+                result["live_bias"] = round(float((p - y).sum() / y.sum()), 4)
             result["live_coverage80"] = round(float(np.mean((y >= recent["p10"]) & (y <= recent["p90"]))), 4)
         daily = (
             df.assign(err=np.abs(np.log((df["actual"] + 1) / (df["p50"] + 1))))
@@ -91,11 +97,11 @@ def evaluate_canteen(db: Session, canteen_id: uuid.UUID, today: date) -> dict:
         if alarm is not None and alarm >= len(daily) - 14:
             result["status"] = "degraded"
             result["alerts"].append(f"Forecast error rose from {daily.index[alarm]} (Page-Hinkley test).")
-        trained_wape = (champ.metrics or {}).get("wape")
-        if trained_wape and result.get("live_wape") and result["live_wape"] > trained_wape * 1.5:
+        trained_rmse = (champ.metrics or {}).get("rmse")
+        if trained_rmse and result.get("live_rmse") and result["live_rmse"] > trained_rmse * 1.5:
             result["status"] = "degraded"
             result["alerts"].append(
-                f"Live error {result['live_wape']:.0%} is well above the backtest's {trained_wape:.0%}."
+                f"Live RMSE {result['live_rmse']:.2f} is well above the backtest's {trained_rmse:.2f}."
             )
         if abs(result.get("live_bias", 0)) > 0.08:
             result["alerts"].append(f"Forecasts are running {result['live_bias']:+.0%} against actuals.")
@@ -171,21 +177,34 @@ def evaluate_shadow(db: Session, canteen_id: uuid.UUID, today: date) -> dict:
         ch.shadow = {**(ch.shadow or {}), "days_observed": int(days)}
         return {"decision": "pending", "days_observed": int(days), "days_needed": need}
     y = both["actual"].to_numpy(float)
-    denom = float(y.sum())
-    if denom <= 0:
+    if len(y) == 0:
         ch.shadow = {**(ch.shadow or {}), "days_observed": int(days)}
         return {"decision": "pending", "days_observed": int(days), "days_needed": need}
-    w_ch = float(np.abs(y - both["p50_ch"]).sum() / denom)
-    w_champ = float(np.abs(y - both["p50_champ"]).sum() / denom)
-    ch.shadow = {**(ch.shadow or {}), "days_observed": int(days), "wape_challenger": round(w_ch, 4),
-                 "wape_champion": round(w_champ, 4)}
-    if w_ch <= w_champ:
-        promote(db, ch, f"Won the {days}-day shadow period: {w_ch:.1%} vs {w_champ:.1%} error.")
-        return {"decision": "promoted", "wape_challenger": w_ch, "wape_champion": w_champ}
+    p_ch = both["p50_ch"].to_numpy(float)
+    p_champ = both["p50_champ"].to_numpy(float)
+    rmse_ch, rmse_champ = rmse(y, p_ch), rmse(y, p_champ)
+    mae_ch, mae_champ = mae(y, p_ch), mae(y, p_champ)
+    mse_ch, mse_champ = mse(y, p_ch), mse(y, p_champ)
+    r2_ch, r2_champ = r2_score(y, p_ch), r2_score(y, p_champ)
+    ch.shadow = {
+        **(ch.shadow or {}),
+        "days_observed": int(days),
+        "rmse_challenger": round(rmse_ch, 2),
+        "rmse_champion": round(rmse_champ, 2),
+        "mae_challenger": round(mae_ch, 2),
+        "mae_champion": round(mae_champ, 2),
+        "mse_challenger": round(mse_ch, 2),
+        "mse_champion": round(mse_champ, 2),
+        "r2_challenger": round(r2_ch, 4) if np.isfinite(r2_ch) else None,
+        "r2_champion": round(r2_champ, 4) if np.isfinite(r2_champ) else None,
+    }
+    if rmse_ch <= rmse_champ:
+        promote(db, ch, f"Won the {days}-day shadow period: RMSE {rmse_ch:.2f} vs {rmse_champ:.2f}.")
+        return {"decision": "promoted", "rmse_challenger": round(rmse_ch, 2), "rmse_champion": round(rmse_champ, 2)}
     ch.stage = "rejected"
-    ch.shadow = {**ch.shadow, "decision": f"Lost the shadow period: {w_ch:.1%} vs {w_champ:.1%} error.",
+    ch.shadow = {**ch.shadow, "decision": f"Lost the shadow period: RMSE {rmse_ch:.2f} vs {rmse_champ:.2f}.",
                  "decided_at": datetime.now(UTC).isoformat()}
-    return {"decision": "rejected", "wape_challenger": w_ch, "wape_champion": w_champ}
+    return {"decision": "rejected", "rmse_challenger": round(rmse_ch, 2), "rmse_champion": round(rmse_champ, 2)}
 
 
 def rollback(db: Session, canteen_id: uuid.UUID) -> ModelVersion | None:

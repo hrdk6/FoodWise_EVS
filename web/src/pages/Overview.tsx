@@ -178,7 +178,14 @@ function ModelCard() {
   const champ = models.data?.find((m) => m.stage === "champion" || m.stage === "degraded");
   const challenger = models.data?.find((m) => m.stage === "challenger");
   const detail = useModel(champ?.id);
-  const mon = (detail.data?.monitoring ?? {}) as { alerts?: string[]; live_wape?: number; status?: string };
+  const mon = (detail.data?.monitoring ?? {}) as {
+    alerts?: string[];
+    live_r2?: number | null;
+    live_rmse?: number | null;
+    live_mae?: number | null;
+    live_mse?: number | null;
+    status?: string;
+  };
   return (
     <section className="rim px-5 py-4" aria-labelledby="model-health">
       <div className="flex items-center justify-between">
@@ -195,7 +202,11 @@ function ModelCard() {
             {champ.label} <span className="text-muted">v{champ.version}</span>
           </p>
           <p className="text-sm text-muted">
-            {mon.live_wape != null ? `${fmtPct(mon.live_wape, 1)} error over the last 4 weeks` : champ.wape != null ? `${fmtPct(champ.wape, 1)} backtest error` : "Training in progress"}
+            {mon.live_rmse != null
+              ? `R² ${mon.live_r2 != null ? mon.live_r2.toFixed(3) : "–"} · RMSE ${fmtNum(mon.live_rmse, 2)} · MAE ${fmtNum(mon.live_mae, 2)} · MSE ${fmtNum(mon.live_mse, 2)} (4 weeks live)`
+              : champ.rmse != null
+                ? `R² ${champ.r2 != null ? champ.r2.toFixed(3) : "–"} · RMSE ${fmtNum(champ.rmse, 2)} · MAE ${fmtNum(champ.mae, 2)} · MSE ${fmtNum(champ.mse, 2)} (backtest)`
+                : "Training in progress"}
             {challenger ? `. Challenger v${challenger.version} is in its shadow week.` : ""}
           </p>
           {mon.alerts?.length ? (

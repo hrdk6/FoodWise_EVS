@@ -1352,8 +1352,8 @@ export interface paths {
         };
         /**
          * Models
-         * @description Champion health per canteen, and daily live error (WAPE of the median forecast against
-         *     servings, sold-out rows excluded because their demand is censored).
+         * @description Champion health per canteen, and daily live RMSE/MAE/MSE of the median forecast against
+         *     servings (sold-out rows excluded because their demand is censored).
          */
         get: operations["models_api_v1_ops_models_get"];
         put?: never;
@@ -1682,8 +1682,14 @@ export interface components {
         Accuracy: {
             /** Days */
             days: components["schemas"]["AccuracyDay"][];
-            /** Wape */
-            wape: number | null;
+            /** R2 */
+            r2: number | null;
+            /** Mse */
+            mse: number | null;
+            /** Mae */
+            mae: number | null;
+            /** Rmse */
+            rmse: number | null;
             /** Bias */
             bias: number | null;
             /** Coverage80 */
@@ -3427,8 +3433,14 @@ export interface components {
             stage: string | null;
             /** Kind */
             kind: string;
-            /** Wape */
-            wape: number | null;
+            /** R2 */
+            r2: number | null;
+            /** Mse */
+            mse: number | null;
+            /** Mae */
+            mae: number | null;
+            /** Rmse */
+            rmse: number | null;
             /** Trained At */
             trained_at: string | null;
         };
@@ -3444,8 +3456,14 @@ export interface components {
             drift: number;
             /** Alerts */
             alerts: number;
-            /** Median Live Wape */
-            median_live_wape: number | null;
+            /** Median Live R2 */
+            median_live_r2: number | null;
+            /** Median Live Rmse */
+            median_live_rmse: number | null;
+            /** Median Live Mae */
+            median_live_mae: number | null;
+            /** Median Live Mse */
+            median_live_mse: number | null;
             /** Shadow Running */
             shadow_running: number;
         };
@@ -4358,8 +4376,14 @@ export interface components {
             stage: string;
             /** Tier */
             tier: number;
-            /** Wape */
-            wape: number | null;
+            /** R2 */
+            r2: number | null;
+            /** Mse */
+            mse: number | null;
+            /** Mae */
+            mae: number | null;
+            /** Rmse */
+            rmse: number | null;
             /** Skill */
             skill: number | null;
             /** Coverage80 */
@@ -4406,8 +4430,14 @@ export interface components {
             stage: string;
             /** Tier */
             tier: number;
-            /** Wape */
-            wape: number | null;
+            /** R2 */
+            r2: number | null;
+            /** Mse */
+            mse: number | null;
+            /** Mae */
+            mae: number | null;
+            /** Rmse */
+            rmse: number | null;
             /** Skill */
             skill: number | null;
             /** Coverage80 */

@@ -34,8 +34,12 @@ from foodwise.ml.features import FeatureSpec, build
 from foodwise.ml.selection import (
     Scored,
     check_gates,
+    mae,
     make_folds,
+    mse,
+    r2_score,
     recommended,
+    rmse,
     run_candidates,
     sample_weights,
     score,
@@ -163,7 +167,11 @@ def train_canteen(
             gates[name] = check_gates(s, champ_scored, settings["models"], tier_allows=True)
             if all(g["passed"] for g in gates[name]):
                 passing.append(name)
-        winner = min(passing, key=lambda n: scored[n].metrics["wape"]) if passing else None
+        def _rmse_key(n: str) -> float:
+            v = scored[n].metrics.get("rmse")
+            return float(v) if v is not None else float("inf")
+
+        winner = min(passing, key=_rmse_key) if passing else None
 
         ablation = None
         if tier >= 3 and winner:
@@ -172,7 +180,7 @@ def train_canteen(
                 inputs, winner, results, scored, folds, cr, cost_per_unit, ratio, budget, spec, frame
             )
 
-        best_model = min(scored, key=lambda n: scored[n].metrics["wape"])
+        best_model = min(scored, key=_rmse_key)
         chosen = winner or (best_model if replacing_legacy else None)
         record_name = chosen or best_model
         res = results[record_name]
@@ -217,14 +225,16 @@ def train_canteen(
                 "family": zoo.FAMILIES.get(name, "other"),
                 "status": status,
                 "metrics": s.metrics if s else {},
-                "fold_wape": s.fold_wape if s else [],
+                "fold_rmse": s.fold_rmse if s else [],
                 "fit_seconds": r.fit_seconds,
                 "gates": gates.get(name, []),
                 "error": r.error,
                 "members": None,
                 "weights": None,
             })
-        leaderboard.sort(key=lambda e: (e["metrics"].get("wape") is None, e["metrics"].get("wape") or 9))
+        leaderboard.sort(
+            key=lambda e: (e["metrics"].get("rmse") is None, e["metrics"].get("rmse") if e["metrics"].get("rmse") is not None else float("inf"))
+        )
 
         sc = scored[record_name]
         mv = ModelVersion(
@@ -235,7 +245,7 @@ def train_canteen(
             framing="direct",
             stage=stage,
             tier=tier,
-            metrics={**sc.metrics, "fold_wape": sc.fold_wape, "critical_ratio": round(cr, 3),
+            metrics={**sc.metrics, "fold_rmse": sc.fold_rmse, "critical_ratio": round(cr, 3),
                      "by_meal": _by_meal(frame, res.oof),
                      "tradeoff": _tradeoff(frame, sc.q)},
             leaderboard=leaderboard,
@@ -264,10 +274,12 @@ def train_canteen(
         db.add(mv)
         db.commit()
         step("Done", 1.0)
-        log.info("trained %s v%d for canteen %s: %s (%s)", record_name, version, canteen.name, stage,
-                 sc.metrics.get("wape"))
+        log.info("trained %s v%d for canteen %s: %s (R2=%s, RMSE=%s, MAE=%s, MSE=%s)", record_name, version,
+                 canteen.name, stage, sc.metrics.get("r2"), sc.metrics.get("rmse"), sc.metrics.get("mae"),
+                 sc.metrics.get("mse"))
         return {"model_version_id": str(mv.id), "version": version, "algorithm": record_name, "stage": stage,
-                "wape": sc.metrics.get("wape"), "tier": tier, "seconds": mv.training_seconds}
+                "r2": sc.metrics.get("r2"), "mse": sc.metrics.get("mse"), "mae": sc.metrics.get("mae"),
+                "rmse": sc.metrics.get("rmse"), "tier": tier, "seconds": mv.training_seconds}
 
 
 TRADEOFF_LEVELS = (0.6, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95)
@@ -297,14 +309,21 @@ def _tradeoff(frame: pd.DataFrame, q: np.ndarray | None) -> list[dict]:
     return out
 
 
-def _by_meal(frame: pd.DataFrame, oof: np.ndarray) -> dict[str, float]:
-    out = {}
+def _by_meal(frame: pd.DataFrame, oof: np.ndarray) -> dict[str, dict[str, float | None]]:
+    out: dict[str, dict[str, float | None]] = {}
     ok = np.isfinite(oof) & ~frame["sold_out"].to_numpy(dtype=bool)
     for meal in frame["meal"].unique():
         m = ok & (frame["meal"] == meal).to_numpy()
         y = frame["demand"].to_numpy(dtype=float)[m]
-        if y.sum() > 0:
-            out[str(meal)] = round(float(np.abs(y - oof[m]).sum() / y.sum()), 4)
+        p = oof[m]
+        if len(y) > 0:
+            r2_v, mse_v, mae_v, rmse_v = r2_score(y, p), mse(y, p), mae(y, p), rmse(y, p)
+            out[str(meal)] = {
+                "r2": round(r2_v, 4) if np.isfinite(r2_v) else None,
+                "mse": round(mse_v, 2) if np.isfinite(mse_v) else None,
+                "mae": round(mae_v, 2) if np.isfinite(mae_v) else None,
+                "rmse": round(rmse_v, 2) if np.isfinite(rmse_v) else None,
+            }
     return out
 
 
@@ -318,17 +337,17 @@ def _feedback_ablation(inputs, winner, results, scored, folds, cr, cost_per_unit
     if cand is None or cand.error:
         return {"tested": False, "message": "Feedback features could not be tested this run."}, spec, frame, scored
     s_fb = score(cand, frame_fb, folds, cr, cost_per_unit, ratio)
-    before, after = scored[winner].metrics["wape"], s_fb.metrics["wape"]
-    delta = after / before - 1 if before else 0.0
+    before, after = scored[winner].metrics.get("rmse"), s_fb.metrics.get("rmse")
+    delta = (after / before - 1) if (before and after is not None) else 0.0
     kept = delta <= -0.005
     ablation = {
         "tested": True,
-        "wape_without": before,
-        "wape_with": after,
+        "rmse_without": before,
+        "rmse_with": after,
         "delta": round(delta, 4),
         "kept": kept,
         "message": (
-            f"Feedback features kept: they cut error by {abs(delta):.1%}."
+            f"Feedback features kept: they cut RMSE by {abs(delta):.1%}."
             if kept else "No measurable impact yet, so feedback features are left out of this model."
         ),
     }

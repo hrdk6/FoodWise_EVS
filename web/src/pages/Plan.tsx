@@ -233,7 +233,7 @@ function ContextStrip({ plan }: { plan: PlanT }) {
       {plan.model ? (
         <Link to={plan.model.id ? `/models/${plan.model.id}` : "/models"} className="underline decoration-rim-strong underline-offset-4 hover:decoration-ink">
           {plan.model.kind === "model"
-            ? `${plan.model.label} v${plan.model.version}${plan.model.wape != null ? `, ${fmtPct(plan.model.wape, 1)} backtest error` : ""}`
+            ? `${plan.model.label} v${plan.model.version}${plan.model.r2 != null || plan.model.rmse != null ? `, R² ${plan.model.r2 != null ? plan.model.r2.toFixed(3) : "–"} · RMSE ${fmtNum(plan.model.rmse, 2)} · MAE ${fmtNum(plan.model.mae, 2)}` : ""}`
             : "Recent serving average (train a model once 4+ days are logged)"}
         </Link>
       ) : null}

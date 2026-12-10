@@ -43,5 +43,8 @@ export function expectedWasteShortage(levels: number[], values: number[], q: num
 }
 
 export function percentileName(p: number) {
-  return `${Math.round(p * 100)}th percentile`;
+  const n = Math.round(p * 100);
+  const mod100 = n % 100;
+  const suffix = mod100 >= 11 && mod100 <= 13 ? "th" : n % 10 === 1 ? "st" : n % 10 === 2 ? "nd" : n % 10 === 3 ? "rd" : "th";
+  return `${n}${suffix} percentile`;
 }

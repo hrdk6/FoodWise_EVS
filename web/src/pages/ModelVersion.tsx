@@ -214,9 +214,13 @@ export default function ModelVersion() {
       </header>
 
       <div className="mb-8 grid grid-cols-2 gap-6 md:grid-cols-4">
-        <Figure value={fmtPct(metrics.wape as number, 1)} label="Backtest error (WAPE)" />
+        <Figure value={metrics.r2 != null ? (metrics.r2 as number).toFixed(3) : "–"} label="R² score (backtest)" tone="leaf" />
+        <Figure value={fmtNum(metrics.rmse as number | null | undefined, 2)} label="RMSE (backtest)" />
+        <Figure value={fmtNum(metrics.mae as number | null | undefined, 2)} label="MAE (backtest)" />
+        <Figure value={fmtNum(metrics.mse as number | null | undefined, 2)} label="MSE (backtest)" />
         <Figure value={metrics.coverage80 != null ? fmtPct(metrics.coverage80 as number) : "–"} label="Actuals inside the 80% range" />
         <Figure value={fmtPct(metrics.bias as number, 1, true)} label="Bias" />
+        <Figure value={fmtNum(metrics.holdout_rmse as number | null | undefined, 2)} label={metrics.holdout_r2 != null ? `Hold-out RMSE (R² ${(metrics.holdout_r2 as number).toFixed(3)})` : "Hold-out RMSE"} />
         <Figure value={red?.point != null ? fmtPct(red.point) : "–"} label={red?.lo != null ? `Less waste than by hand (${fmtPct(red.lo)} to ${fmtPct(red.hi)})` : "Less waste than by hand"} tone="leaf" />
       </div>
 
@@ -248,8 +252,31 @@ export default function ModelVersion() {
               <p className="text-base text-ink-2">{ablation.message}</p>
             </Section>
           ) : null}
-          <Section title="Error by meal">
-            <KeyValue items={Object.entries((metrics.by_meal as Record<string, number>) ?? {}).map(([k, val]) => [k.charAt(0).toUpperCase() + k.slice(1), fmtPct(val, 1)])} />
+          <Section title="Metrics by meal">
+            <div className="rim overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-rim text-left text-muted">
+                    <th className="px-3 py-2 font-medium">Meal</th>
+                    <th className="px-2 py-2 text-right font-medium">R²</th>
+                    <th className="px-2 py-2 text-right font-medium">RMSE</th>
+                    <th className="px-2 py-2 text-right font-medium">MAE</th>
+                    <th className="px-3 py-2 text-right font-medium">MSE</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {Object.entries((metrics.by_meal as Record<string, { r2?: number | null; rmse?: number | null; mae?: number | null; mse?: number | null }>) ?? {}).map(([k, val]) => (
+                    <tr key={k} className="border-b border-steel-2 last:border-0">
+                      <td className="px-3 py-2 font-medium">{k.charAt(0).toUpperCase() + k.slice(1)}</td>
+                      <td className="num px-2 py-2 text-right">{val?.r2 != null ? val.r2.toFixed(3) : "–"}</td>
+                      <td className="num px-2 py-2 text-right">{fmtNum(val?.rmse, 2)}</td>
+                      <td className="num px-2 py-2 text-right">{fmtNum(val?.mae, 2)}</td>
+                      <td className="num px-3 py-2 text-right">{fmtNum(val?.mse, 2)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </Section>
           <Section title="Reproducibility">
             <KeyValue

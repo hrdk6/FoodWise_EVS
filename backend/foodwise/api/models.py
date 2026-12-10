@@ -31,7 +31,10 @@ class VersionBrief(BaseModel):
     framing: str
     stage: str
     tier: int
-    wape: float | None
+    r2: float | None
+    mse: float | None
+    mae: float | None
+    rmse: float | None
     skill: float | None
     coverage80: float | None
     created_at: datetime
@@ -61,7 +64,8 @@ def _brief(m: ModelVersion) -> dict:
     return dict(
         id=m.id, canteen_id=m.canteen_id, version=m.version, algorithm=m.algorithm,
         label=zoo.LABELS.get(m.algorithm, m.algorithm), family=zoo.FAMILIES.get(m.algorithm, "other"), framing=m.framing,
-        stage=m.stage, tier=m.tier, wape=metrics.get("wape"), skill=metrics.get("skill"),
+        stage=m.stage, tier=m.tier, r2=metrics.get("r2"), mse=metrics.get("mse"),
+        mae=metrics.get("mae"), rmse=metrics.get("rmse"), skill=metrics.get("skill"),
         coverage80=metrics.get("coverage80"), created_at=m.created_at, promoted_at=m.promoted_at,
         retired_at=m.retired_at, trigger=(m.data_window or {}).get("trigger"), shadow=m.shadow,
     )

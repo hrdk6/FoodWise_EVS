@@ -4515,7 +4515,7 @@
           "ops"
         ],
         "summary": "Models",
-        "description": "Champion health per canteen, and daily live error (WAPE of the median forecast against\nservings, sold-out rows excluded because their demand is censored).",
+        "description": "Champion health per canteen, and daily live RMSE/MAE/MSE of the median forecast against\nservings (sold-out rows excluded because their demand is censored).",
         "operationId": "models_api_v1_ops_models_get",
         "security": [
           {
@@ -5324,7 +5324,7 @@
             "type": "array",
             "title": "Days"
           },
-          "wape": {
+          "r2": {
             "anyOf": [
               {
                 "type": "number"
@@ -5333,7 +5333,40 @@
                 "type": "null"
               }
             ],
-            "title": "Wape"
+            "title": "R2"
+          },
+          "mse": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mse"
+          },
+          "mae": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mae"
+          },
+          "rmse": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rmse"
           },
           "bias": {
             "anyOf": [
@@ -5409,7 +5442,10 @@
         "type": "object",
         "required": [
           "days",
-          "wape",
+          "r2",
+          "mse",
+          "mae",
+          "rmse",
           "bias",
           "coverage80",
           "overrides",
@@ -10462,7 +10498,7 @@
             "type": "string",
             "title": "Kind"
           },
-          "wape": {
+          "r2": {
             "anyOf": [
               {
                 "type": "number"
@@ -10471,7 +10507,40 @@
                 "type": "null"
               }
             ],
-            "title": "Wape"
+            "title": "R2"
+          },
+          "mse": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mse"
+          },
+          "mae": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mae"
+          },
+          "rmse": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rmse"
           },
           "trained_at": {
             "anyOf": [
@@ -10494,7 +10563,10 @@
           "label",
           "stage",
           "kind",
-          "wape",
+          "r2",
+          "mse",
+          "mae",
+          "rmse",
           "trained_at"
         ],
         "title": "ModelBrief"
@@ -10521,7 +10593,7 @@
             "type": "integer",
             "title": "Alerts"
           },
-          "median_live_wape": {
+          "median_live_r2": {
             "anyOf": [
               {
                 "type": "number"
@@ -10530,7 +10602,40 @@
                 "type": "null"
               }
             ],
-            "title": "Median Live Wape"
+            "title": "Median Live R2"
+          },
+          "median_live_rmse": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Live Rmse"
+          },
+          "median_live_mae": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Live Mae"
+          },
+          "median_live_mse": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Live Mse"
           },
           "shadow_running": {
             "type": "integer",
@@ -10544,7 +10649,10 @@
           "degraded",
           "drift",
           "alerts",
-          "median_live_wape",
+          "median_live_r2",
+          "median_live_rmse",
+          "median_live_mae",
+          "median_live_mse",
           "shadow_running"
         ],
         "title": "ModelSummary"
@@ -13209,7 +13317,7 @@
             "type": "integer",
             "title": "Tier"
           },
-          "wape": {
+          "r2": {
             "anyOf": [
               {
                 "type": "number"
@@ -13218,7 +13326,40 @@
                 "type": "null"
               }
             ],
-            "title": "Wape"
+            "title": "R2"
+          },
+          "mse": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mse"
+          },
+          "mae": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mae"
+          },
+          "rmse": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rmse"
           },
           "skill": {
             "anyOf": [
@@ -13306,7 +13447,10 @@
           "framing",
           "stage",
           "tier",
-          "wape",
+          "r2",
+          "mse",
+          "mae",
+          "rmse",
           "skill",
           "coverage80",
           "created_at",
@@ -13357,7 +13501,7 @@
             "type": "integer",
             "title": "Tier"
           },
-          "wape": {
+          "r2": {
             "anyOf": [
               {
                 "type": "number"
@@ -13366,7 +13510,40 @@
                 "type": "null"
               }
             ],
-            "title": "Wape"
+            "title": "R2"
+          },
+          "mse": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mse"
+          },
+          "mae": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mae"
+          },
+          "rmse": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rmse"
           },
           "skill": {
             "anyOf": [
@@ -13533,7 +13710,10 @@
           "framing",
           "stage",
           "tier",
-          "wape",
+          "r2",
+          "mse",
+          "mae",
+          "rmse",
           "skill",
           "coverage80",
           "created_at",

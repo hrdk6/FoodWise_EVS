@@ -107,6 +107,8 @@ def test_forecasts_accuracy_handles_overrides_and_zero_actual(client):
     body = r.json()
     assert body["overrides"] == 2
     assert body["reasons"][0]["reason"] == "Exam day"
+    assert "wape" not in body
+    assert all(k in body for k in ("r2", "mse", "mae", "rmse"))
 
 
 @pytest.mark.db
@@ -422,7 +424,7 @@ def test_ml_cold_start_vacation_gap_whatif_drivers_and_challenger_cleanup(client
 
     with tenant_session(t_vac["tenant_id"]) as db:
         v1 = db.execute(select(ModelVersion).where(ModelVersion.canteen_id == t_vac["canteen_id"])).scalar_one()
-        v1.metrics = {**v1.metrics, "wape": 0.99}
+        v1.metrics = {**v1.metrics, "rmse": 9999.0}
         db.commit()
     training.train_canteen(t_vac["tenant_id"], t_vac["canteen_id"], trigger="r2")
     training.train_canteen(t_vac["tenant_id"], t_vac["canteen_id"], trigger="r3")

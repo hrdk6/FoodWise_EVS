@@ -123,7 +123,10 @@ class ModelSummary(BaseModel):
     degraded: int
     drift: int
     alerts: int
-    median_live_wape: float | None
+    median_live_r2: float | None
+    median_live_rmse: float | None
+    median_live_mae: float | None
+    median_live_mse: float | None
     shadow_running: int
 
 
@@ -290,15 +293,22 @@ def _model_rows(db) -> list[dict]:
                 "trained_at": champ.created_at.isoformat(), "promoted_at": champ.promoted_at.isoformat() if champ.promoted_at else None,
                 # Age from the end of the training data (equals the training date outside the demo,
                 # where the seed replays months of history in one go).
-                "age_days": (today - date.fromisoformat((champ.data_window or {})["as_of"])).days
-                if (champ.data_window or {}).get("as_of") else (datetime.now(UTC) - champ.created_at).days,
-                "wape": m.get("wape"), "skill": m.get("skill"),
-                "coverage80": m.get("coverage80"), "bias": m.get("bias"), "holdout_wape": m.get("holdout_wape"),
+                "age_days": max(
+                    0,
+                    (today - date.fromisoformat((champ.data_window or {})["as_of"])).days
+                    if (champ.data_window or {}).get("as_of") else (datetime.now(UTC) - champ.created_at).days,
+                ),
+                "r2": m.get("r2"), "mse": m.get("mse"), "mae": m.get("mae"), "rmse": m.get("rmse"),
+                "holdout_r2": m.get("holdout_r2"), "holdout_mse": m.get("holdout_mse"),
+                "holdout_mae": m.get("holdout_mae"), "holdout_rmse": m.get("holdout_rmse"),
+                "skill": m.get("skill"), "coverage80": m.get("coverage80"), "bias": m.get("bias"),
                 "critical_ratio": m.get("critical_ratio"), "training_seconds": champ.training_seconds,
-                "rows": (champ.data_window or {}).get("rows"), "best_baseline": m.get("best_baseline"),
+                "rows": (champ.data_window or {}).get("rows"),
             },
             "monitoring": {
-                "status": mon.get("status", "no_model" if champ is None else "unchecked"), "live_wape": mon.get("live_wape"),
+                "status": mon.get("status", "no_model" if champ is None else "unchecked"),
+                "live_r2": mon.get("live_r2"), "live_mse": mon.get("live_mse"),
+                "live_mae": mon.get("live_mae"), "live_rmse": mon.get("live_rmse"),
                 "live_bias": mon.get("live_bias"), "live_coverage80": mon.get("live_coverage80"),
                 "shortage_observed": mon.get("shortage_observed"), "shortage_target": mon.get("shortage_target"),
                 "psi_footfall": (mon.get("psi") or {}).get("footfall"), "alerts": mon.get("alerts", []),
@@ -306,7 +316,9 @@ def _model_rows(db) -> list[dict]:
             },
             "challenger": None if chall is None else {
                 "id": str(chall.id), "version": chall.version, "algorithm": chall.algorithm,
-                "wape": (chall.metrics or {}).get("wape"), "days_observed": (chall.shadow or {}).get("days_observed", 0),
+                "r2": (chall.metrics or {}).get("r2"), "mse": (chall.metrics or {}).get("mse"),
+                "mae": (chall.metrics or {}).get("mae"), "rmse": (chall.metrics or {}).get("rmse"),
+                "days_observed": (chall.shadow or {}).get("days_observed", 0),
                 "days_needed": (chall.shadow or {}).get("days", 7),
             },
             "versions": len(vs),
@@ -369,13 +381,19 @@ def overview(ctx: Ctx = Depends(need("ops:read"))) -> Overview:
         if v.rating == "poor":
             attention.append(Attention(level="warning", area="Web", message=f"{v.metric} p75 is {v.p75:g} (poor) for real users."))
 
-    live = [r["monitoring"]["live_wape"] for r in models if r["monitoring"]["live_wape"] is not None]
+    live_r2 = [r["monitoring"]["live_r2"] for r in models if r["monitoring"]["live_r2"] is not None]
+    live_rmse = [r["monitoring"]["live_rmse"] for r in models if r["monitoring"]["live_rmse"] is not None]
+    live_mae = [r["monitoring"]["live_mae"] for r in models if r["monitoring"]["live_mae"] is not None]
+    live_mse = [r["monitoring"]["live_mse"] for r in models if r["monitoring"]["live_mse"] is not None]
     msum = ModelSummary(
         canteens=len(models), with_champion=sum(1 for r in models if r["champion"]),
         degraded=sum(1 for r in models if r["monitoring"]["status"] == "degraded"),
         drift=sum(1 for r in models if r["monitoring"]["status"] == "drift"),
         alerts=sum(len(r["monitoring"]["alerts"]) for r in models),
-        median_live_wape=round(median(live), 4) if live else None,
+        median_live_r2=round(median(live_r2), 4) if live_r2 else None,
+        median_live_rmse=round(median(live_rmse), 2) if live_rmse else None,
+        median_live_mae=round(median(live_mae), 2) if live_mae else None,
+        median_live_mse=round(median(live_mse), 2) if live_mse else None,
         shadow_running=sum(1 for r in models if r["challenger"]),
     )
     order = {"critical": 0, "warning": 1, "info": 2}
@@ -402,14 +420,16 @@ class ModelsOut(BaseModel):
 
 @router.get("/models", response_model=ModelsOut)
 def models(days: int = Query(30, ge=7, le=120), ctx: Ctx = Depends(need("ops:read"))) -> ModelsOut:
-    """Champion health per canteen, and daily live error (WAPE of the median forecast against
-    servings, sold-out rows excluded because their demand is censored)."""
+    """Champion health per canteen, and daily live RMSE/MAE/MSE of the median forecast against
+    servings (sold-out rows excluded because their demand is censored)."""
     since = date.today() - timedelta(days=days)
     with system_session() as db:
         rows = _model_rows(db)
+        sq_err = func.power(ServiceLog.served_qty - Forecast.p50, 2)
         daily = db.execute(
             select(Forecast.canteen_id, Forecast.service_date,
-                   func.sum(func.abs(ServiceLog.served_qty - Forecast.p50)), func.sum(ServiceLog.served_qty),
+                   func.sqrt(func.avg(sq_err)), func.avg(func.abs(ServiceLog.served_qty - Forecast.p50)),
+                   func.avg(sq_err),
                    func.avg(case((and_(ServiceLog.served_qty >= Forecast.p10, ServiceLog.served_qty <= Forecast.p90), 1.0),
                                  else_=0.0)),
                    func.count())
@@ -420,11 +440,13 @@ def models(days: int = Query(30, ge=7, le=120), ctx: Ctx = Depends(need("ops:rea
         ).all()
     names = {r["canteen_id"]: f"{r['canteen']}" for r in rows}
     by_day: dict[str, dict] = {}
-    for cid, day, abs_err, served, cover, _n in daily:
-        if not served:
+    for cid, day, rmse_v, mae_v, mse_v, cover, n in daily:
+        if not n or rmse_v is None:
             continue
         d = by_day.setdefault(day.isoformat(), {"date": day.isoformat()})
-        d[str(cid)] = round(float(abs_err) / float(served), 4)
+        d[str(cid)] = round(float(rmse_v), 2)
+        d[f"{cid}:mae"] = round(float(mae_v or 0), 2)
+        d[f"{cid}:mse"] = round(float(mse_v or 0), 2)
         d[f"{cid}:coverage"] = round(float(cover or 0), 3)
     canteens = [{"id": r["canteen_id"], "name": names[r["canteen_id"]], "tenant": r["tenant"]} for r in rows
                 if any(r["canteen_id"] in d for d in by_day.values())]

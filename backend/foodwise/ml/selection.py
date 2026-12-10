@@ -69,9 +69,31 @@ def assert_time_ordered(folds: list[Fold], dates: pd.Series) -> None:
 # --------------------------------------------------------------------------- metrics
 
 
-def wape(y: np.ndarray, p: np.ndarray) -> float:
-    denom = np.sum(np.abs(y))
-    return float(np.sum(np.abs(y - p)) / denom) if denom > 0 else float("nan")
+def mae(y: np.ndarray, p: np.ndarray) -> float:
+    return float(np.mean(np.abs(y - p))) if len(y) else float("nan")
+
+
+def mse(y: np.ndarray, p: np.ndarray) -> float:
+    return float(np.mean((y - p) ** 2)) if len(y) else float("nan")
+
+
+def rmse(y: np.ndarray, p: np.ndarray) -> float:
+    v = mse(y, p)
+    return float(np.sqrt(v)) if np.isfinite(v) else float("nan")
+
+
+def r2_score(y: np.ndarray, p: np.ndarray) -> float:
+    if len(y) < 2:
+        return float("nan")
+    ss_res = float(np.sum((y - p) ** 2))
+    ss_tot = float(np.sum((y - np.mean(y)) ** 2))
+    if ss_tot <= 0:
+        return 1.0 if ss_res == 0 else float("nan")
+    return float(1.0 - ss_res / ss_tot)
+
+
+def _finite(v: float, digits: int) -> float | None:
+    return round(float(v), digits) if np.isfinite(v) else None
 
 
 def bias(y: np.ndarray, p: np.ndarray) -> float:
@@ -122,7 +144,7 @@ def bootstrap_reduction(days: np.ndarray, waste_model: np.ndarray, waste_manual:
 class CandidateResult:
     name: str
     oof: np.ndarray
-    fold_wape: list[float] = field(default_factory=list)
+    fold_rmse: list[float] = field(default_factory=list)
     fit_seconds: float = 0.0
     error: str | None = None
     skipped: bool = False
@@ -171,9 +193,9 @@ def run_candidates(
                 mask = fold.test_mask(dates) & y_known & ~frame["sold_out"].to_numpy(dtype=bool)
                 if not mask.any():
                     continue
-                fw = wape(frame["demand"].to_numpy()[mask], res.oof[mask])
-                if np.isfinite(fw):
-                    res.fold_wape.append(fw)
+                fr = rmse(frame["demand"].to_numpy()[mask], res.oof[mask])
+                if np.isfinite(fr):
+                    res.fold_rmse.append(fr)
         except Exception as exc:  # noqa: BLE001 - one bad candidate must not sink the run
             log.warning("candidate %s failed: %s", name, exc)
             res.error = str(exc)[:300]
@@ -186,7 +208,7 @@ def run_candidates(
 class Scored:
     name: str
     metrics: dict
-    fold_wape: list[float]
+    fold_rmse: list[float]
     calibrator: Calibrator
     q: np.ndarray | None = None  # out-of-fold quantile grid (NaN where no earlier fold calibrates it)
 
@@ -225,8 +247,14 @@ def score(
     holdout = folds[-1].test_mask(dates) & ok
 
     metrics: dict = {
-        "wape": round(wape(y[ok], res.oof[ok]), 4),
-        "holdout_wape": round(wape(y[holdout], res.oof[holdout]), 4) if holdout.any() else None,
+        "r2": _finite(r2_score(y[ok], res.oof[ok]), 4),
+        "mse": _finite(mse(y[ok], res.oof[ok]), 2),
+        "mae": _finite(mae(y[ok], res.oof[ok]), 2),
+        "rmse": _finite(rmse(y[ok], res.oof[ok]), 2),
+        "holdout_r2": _finite(r2_score(y[holdout], res.oof[holdout]), 4) if holdout.any() else None,
+        "holdout_mse": _finite(mse(y[holdout], res.oof[holdout]), 2) if holdout.any() else None,
+        "holdout_mae": _finite(mae(y[holdout], res.oof[holdout]), 2) if holdout.any() else None,
+        "holdout_rmse": _finite(rmse(y[holdout], res.oof[holdout]), 2) if holdout.any() else None,
         "bias": round(bias(y[ok], res.oof[ok]), 4),
         "rows": int(ok.sum()),
         "censored_rows": int((in_folds & censored).sum()),
@@ -258,7 +286,7 @@ def score(
             }
         )
     calibrator = Calibrator.fit(y[ok], res.oof[ok], meals[ok])
-    return Scored(res.name, metrics, [round(x, 4) for x in res.fold_wape if np.isfinite(x)], calibrator, q_all)
+    return Scored(res.name, metrics, [round(x, 2) for x in res.fold_rmse if np.isfinite(x)], calibrator, q_all)
 
 
 def check_gates(
@@ -270,10 +298,18 @@ def check_gates(
     m = cand.metrics
     gates = []
     if champion is not None and champion.name != cand.name:
-        cw, cm = champion.metrics["wape"], float(np.nanmedian(champion.fold_wape))
-        ok = m["wape"] <= cw and float(np.nanmedian(cand.fold_wape)) <= cm
+        cw = champion.metrics.get("rmse")
+        cm = float(np.nanmedian(champion.fold_rmse)) if champion.fold_rmse else float("nan")
+        cand_r = m.get("rmse")
+        cand_m = float(np.nanmedian(cand.fold_rmse)) if cand.fold_rmse else float("nan")
+        ok = (
+            cand_r is not None
+            and cw is not None
+            and cand_r <= cw
+            and (not np.isfinite(cm) or (np.isfinite(cand_m) and cand_m <= cm))
+        )
         gates.append({"gate": "beats_champion", "passed": ok,
-                      "detail": f"WAPE {m['wape']:.1%} vs champion {cw:.1%}"})
+                      "detail": f"RMSE {cand_r:.2f} vs champion {cw:.2f}" if cand_r is not None and cw is not None else "RMSE unavailable"})
     cov = m.get("coverage80")
     tol = cfg["coverage_tolerance_pp"] / 100
     gates.append({"gate": "calibrated", "passed": cov is not None and abs(cov - 0.8) <= tol,

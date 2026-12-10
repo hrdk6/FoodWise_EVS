@@ -75,7 +75,15 @@ export default function Overview() {
         <Kpi label="p95 response" value={fmtMs(d.api.p95_ms)} level={d.api.p95_ms && d.api.p95_ms > 1500 ? "warning" : undefined} sub={`median ${fmtMs(d.api.p50_ms)}`} />
         <Kpi label="Workers" value={`${alive} / ${d.workers.length}`} level={alive ? undefined : "critical"} sub={alive ? "checking in" : "none checking in"} />
         <Kpi label="Jobs waiting" value={fmtNum(d.jobs.queued)} level={d.jobs.oldest_queued_s && d.jobs.oldest_queued_s > 300 ? "warning" : undefined} sub={`${fmtNum(d.jobs.running)} running, ${fmtNum(d.jobs.dead)} dead`} />
-        <Kpi label="Live forecast error" value={pct(d.models.median_live_wape)} sub="median across canteens" />
+        <Kpi
+          label="Live forecast R²"
+          value={d.models.median_live_r2 != null ? d.models.median_live_r2.toFixed(3) : "–"}
+          sub={
+            d.models.median_live_rmse != null
+              ? `RMSE ${fmtNum(d.models.median_live_rmse, 2)} · MAE ${fmtNum(d.models.median_live_mae, 2)}`
+              : "median across canteens"
+          }
+        />
         <Kpi label="Model alerts" value={fmtNum(d.models.alerts)} level={d.models.degraded ? "warning" : undefined} sub={`${d.models.degraded} degraded, ${d.models.drift} drifting`} />
         <Kpi label="Database" value={fmtMs(d.database.latency_ms)} sub={`${fmtNum(d.database.size_mb)} MB, ${d.database.connections} connections`} />
       </div>

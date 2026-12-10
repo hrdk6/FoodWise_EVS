@@ -29,6 +29,7 @@ from foodwise.db.models import (
 from foodwise.domain.newsvendor import QUANTILE_LEVELS, round_for_unit
 from foodwise.ml import serving, zoo
 from foodwise.ml.monitoring import tracked
+from foodwise.ml.selection import mae, mse, r2_score, rmse
 from foodwise.services import webhooks
 
 router = APIRouter(tags=["forecasts"])
@@ -89,7 +90,10 @@ class ModelBrief(BaseModel):
     label: str
     stage: str | None
     kind: str
-    wape: float | None
+    r2: float | None
+    mse: float | None
+    mae: float | None
+    rmse: float | None
     trained_at: datetime | None
 
 
@@ -150,10 +154,12 @@ def _plan(ctx: Ctx, canteen: Canteen, day: date) -> Plan:
     if main:
         f0 = main[0][0]
         mv = ctx.db.get(ModelVersion, f0.model_version_id) if f0.model_version_id else None
+        mv_metrics = (mv.metrics or {}) if mv else {}
         model = ModelBrief(
             id=mv.id if mv else None, version=mv.version if mv else None, algorithm=f0.algorithm,
             label=zoo.LABELS.get(f0.algorithm, f0.algorithm), stage=mv.stage if mv else None, kind=f0.kind,
-            wape=(mv.metrics or {}).get("wape") if mv else None, trained_at=mv.created_at if mv else None,
+            r2=mv_metrics.get("r2"), mse=mv_metrics.get("mse"), mae=mv_metrics.get("mae"), rmse=mv_metrics.get("rmse"),
+            trained_at=mv.created_at if mv else None,
         )
     w = ctx.db.execute(select(WeatherDay).where(WeatherDay.canteen_id == canteen.id, WeatherDay.day == day)).scalar_one_or_none()
     events = [c.label for c in ctx.db.execute(
@@ -376,7 +382,10 @@ class OverrideReason(BaseModel):
 
 class Accuracy(BaseModel):
     days: list[AccuracyDay]
-    wape: float | None
+    r2: float | None
+    mse: float | None
+    mae: float | None
+    rmse: float | None
     bias: float | None
     coverage80: float | None
     overrides: int
@@ -394,8 +403,9 @@ def accuracy(canteen_id: uuid.UUID, days: int = Query(28, ge=7, le=180), ctx: Ct
     since = local_today(tenant.timezone) - timedelta(days=days)
     df = tracked(ctx.db, canteen.id, since)
     if df.empty:
-        return Accuracy(days=[], wape=None, bias=None, coverage80=None, overrides=0, override_model_error=None,
-                        override_human_error=None, fva=None, verdict="Not enough tracked days yet.", reasons=[])
+        return Accuracy(days=[], r2=None, mse=None, mae=None, rmse=None, bias=None, coverage80=None, overrides=0,
+                        override_model_error=None, override_human_error=None, fva=None,
+                        verdict="Not enough tracked days yet.", reasons=[])
     kg = {str(d.id): (1.0 if d.unit in ("kg", "litres") else d.portion_kg) for d in ctx.db.execute(select(Dish)).scalars()}
     df["kg"] = df["dish_id"].astype(str).map(kg).fillna(0.3)
     df["plan"] = np.where(df["status"] == "overridden", df["override_qty"].fillna(df["recommended"]), df["recommended"])
@@ -408,18 +418,24 @@ def accuracy(canteen_id: uuid.UUID, days: int = Query(28, ge=7, le=180), ctx: Ct
         ))
     ok = df[~df["sold_out"]]
     y = ok["actual"].to_numpy(float)
-    wape = float(np.abs(y - ok["p50"]).sum() / y.sum()) if y.sum() else None
-    bias = float((ok["p50"] - y).sum() / y.sum()) if y.sum() else None
+    p = ok["p50"].to_numpy(float)
+    r2_v = r2_score(y, p) if len(y) else float("nan")
+    mse_v = mse(y, p) if len(y) else float("nan")
+    mae_v = mae(y, p) if len(y) else float("nan")
+    rmse_v = rmse(y, p) if len(y) else float("nan")
+    bias = float((p - y).sum() / y.sum()) if y.sum() else None
     cov = float(np.mean((y >= ok["p10"]) & (y <= ok["p90"]))) if len(ok) else None
     ov = df[df["status"] == "overridden"]
     reasons, model_err, human_err, fva = [], None, None, None
     if len(ov):
-        # Compare each plan against the demand that was actually observed (served, or a lower bound when sold out).
-        ov_actual = float(ov["actual"].sum())
-        if ov_actual > 0:
-            model_err = float(np.abs(ov["recommended"] - ov["actual"]).sum() / ov_actual)
-            human_err = float(np.abs(ov["override_qty"] - ov["actual"]).sum() / ov_actual)
-            fva = model_err - human_err
+        # Compare each plan's MAE against the demand that was actually observed.
+        ov_y = ov["actual"].to_numpy(float)
+        ov_rec = ov["recommended"].to_numpy(float)
+        ov_man = ov["override_qty"].fillna(ov["recommended"]).to_numpy(float)
+        model_err = mae(ov_y, ov_rec)
+        human_err = mae(ov_y, ov_man)
+        if np.isfinite(model_err) and model_err > 0 and np.isfinite(human_err):
+            fva = (model_err - human_err) / model_err
         for reason, g in ov.groupby(ov["override_reason"].fillna("No reason")):
             helped = int((np.abs(g["override_qty"] - g["actual"]) < np.abs(g["recommended"] - g["actual"])).sum())
             reasons.append(OverrideReason(reason=reason, count=len(g), helped=helped, hurt=len(g) - helped))
@@ -427,16 +443,26 @@ def accuracy(canteen_id: uuid.UUID, days: int = Query(28, ge=7, le=180), ctx: Ct
     if fva is None:
         verdict = "No overrides in this period."
     elif fva > 0.01:
-        verdict = f"Overrides helped: they cut error on those dishes by {fva:.1%} of demand."
+        verdict = f"Overrides helped: they cut MAE on those dishes by {fva:.1%}."
     elif fva < -0.01:
-        verdict = f"Overrides hurt: the model's numbers would have been {abs(fva):.1%} closer on those dishes."
+        verdict = f"Overrides hurt: the model's numbers had {abs(fva):.1%} lower MAE on those dishes."
     else:
         verdict = "Overrides made no measurable difference."
-    return Accuracy(days=by_day, wape=round(wape, 4) if wape is not None else None,
-                    bias=round(bias, 4) if bias is not None else None, coverage80=round(cov, 4) if cov is not None else None,
-                    overrides=len(ov), override_model_error=round(model_err, 4) if model_err is not None else None,
-                    override_human_error=round(human_err, 4) if human_err is not None else None,
-                    fva=round(fva, 4) if fva is not None else None, verdict=verdict, reasons=reasons)
+    return Accuracy(
+        days=by_day,
+        r2=round(r2_v, 4) if np.isfinite(r2_v) else None,
+        mse=round(mse_v, 2) if np.isfinite(mse_v) else None,
+        mae=round(mae_v, 2) if np.isfinite(mae_v) else None,
+        rmse=round(rmse_v, 2) if np.isfinite(rmse_v) else None,
+        bias=round(bias, 4) if bias is not None else None,
+        coverage80=round(cov, 4) if cov is not None else None,
+        overrides=len(ov),
+        override_model_error=round(model_err, 2) if model_err is not None and np.isfinite(model_err) else None,
+        override_human_error=round(human_err, 2) if human_err is not None and np.isfinite(human_err) else None,
+        fva=round(fva, 4) if fva is not None else None,
+        verdict=verdict,
+        reasons=reasons,
+    )
 
 
 # --------------------------------------------------------------------------- disruptions

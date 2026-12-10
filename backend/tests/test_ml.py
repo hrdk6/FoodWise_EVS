@@ -114,6 +114,17 @@ def test_conformal_intervals_hit_nominal_coverage_on_exchangeable_data():
     assert np.all(np.diff(q, axis=1) >= 0)
 
 
+def test_regression_metrics_exact():
+    from foodwise.ml.selection import mae, mse, r2_score, rmse
+
+    y = np.array([10.0, 20.0, 30.0, 40.0])
+    p = np.array([12.0, 18.0, 33.0, 37.0])
+    assert mae(y, p) == pytest.approx(2.5)
+    assert mse(y, p) == pytest.approx(6.5)
+    assert rmse(y, p) == pytest.approx(np.sqrt(6.5))
+    assert r2_score(y, p) == pytest.approx(1.0 - 26.0 / 500.0)
+
+
 def test_thin_evidence_gives_wide_intervals():
     cal = Calibrator.fit([], [], [])
     q = cal.quantiles(np.array([100.0]), np.array(["lunch"]))[0]
@@ -124,7 +135,7 @@ def test_thin_evidence_gives_wide_intervals():
 @pytest.mark.parametrize("canteen", ["north_mess", "central_canteen"])
 def test_golden_dataset_models_are_accurate_and_calibrated(canteen):
     """ML regression: on the simulated college, the best of the four models (Linear regression,
-    Ridge, Elastic net, LightGBM) achieves low WAPE, stays unbiased, and hits nominal coverage."""
+    Ridge, Elastic net, LightGBM) achieves high R2, low RMSE/MAE/MSE, stays unbiased, and hits nominal coverage."""
     inputs, _ = golden(canteen)
     frame = build(inputs)
     frame = frame[frame["demand"].notna()].reset_index(drop=True)
@@ -134,9 +145,13 @@ def test_golden_dataset_models_are_accurate_and_calibrated(canteen):
     results = run_candidates(frame, names, folds, FeatureSpec(), 300)
     cost = np.full(len(frame), 30.0)
     scored = {n: score(r, frame, folds, 0.8, cost, 4.0) for n, r in results.items() if r.error is None}
-    best_name = min(scored, key=lambda n: scored[n].metrics["wape"])
+    best_name = min(scored, key=lambda n: scored[n].metrics["rmse"])
     best = scored[best_name].metrics
-    assert best["wape"] <= 0.12, f"{best_name} {best['wape']:.3f}"
+    assert "wape" not in best and "holdout_wape" not in best
+    assert best["r2"] is not None and best["r2"] >= 0.90, f"{best_name} R2={best['r2']}"
+    assert best["rmse"] is not None and best["rmse"] > 0
+    assert best["mae"] is not None and best["mae"] > 0
+    assert best["mse"] is not None and best["mse"] == pytest.approx(best["rmse"] ** 2, rel=0.02)
     assert abs(best["bias"]) <= 0.05
     assert 0.7 <= best["coverage80"] <= 0.9
 

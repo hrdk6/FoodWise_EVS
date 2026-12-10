@@ -23,7 +23,7 @@ type Entry = {
   label: string;
   family: string;
   status: string;
-  metrics: { wape?: number; coverage80?: number; bias?: number };
+  metrics: { r2?: number | null; mse?: number | null; mae?: number | null; rmse?: number | null; coverage80?: number | null; bias?: number | null };
   gates: { gate: string; passed: boolean; detail: string }[];
   error?: string | null;
   members?: string[] | null;
@@ -38,49 +38,60 @@ const GATE_LABEL: Record<string, string> = {
   enough_history: "Enough history",
 };
 
-const byWape = (a: Entry, b: Entry) => (a.metrics.wape ?? Infinity) - (b.metrics.wape ?? Infinity);
+const fmtR2 = (v: number | null | undefined) => (v != null && Number.isFinite(v) ? v.toFixed(3) : "–");
+const byRmse = (a: Entry, b: Entry) => (a.metrics.rmse ?? Infinity) - (b.metrics.rmse ?? Infinity);
 
 export function Leaderboard({ entries }: { entries: Entry[]; moreHref?: string }) {
-  const shown = [...entries].sort(byWape);
-  const scored = shown.filter((e) => e.metrics.wape != null);
-  const max = Math.max(...scored.map((e) => e.metrics.wape ?? 0), 0.01);
+  const shown = [...entries].sort(byRmse);
   return (
-    <ul className="rim divide-y divide-rim">
-      {shown.map((e) => {
-        const failed = e.gates.filter((g) => !g.passed);
-        const selected = e.status === "selected";
-        return (
-          <li key={e.algorithm} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 px-5 py-3 md:grid-cols-[minmax(180px,1fr)_minmax(140px,1.4fr)_70px_minmax(140px,1fr)]">
-            <div className="min-w-0">
-              <p className={cx("truncate", selected ? "font-[650]" : "font-medium")}>{e.label}</p>
-              <p className="text-sm text-muted">{e.family.replace("_", "-")}</p>
-            </div>
-            <div className="order-3 col-span-2 md:order-none md:col-span-1" aria-hidden>
-              {e.metrics.wape != null ? (
-                <div className="h-2.5 rounded-r-[4px]" style={{ width: `${(e.metrics.wape / max) * 100}%`, background: selected ? "#3E6DB0" : "#A3B0AC" }} />
-              ) : null}
-            </div>
-            <p className="num text-right font-medium">{e.metrics.wape != null ? fmtPct(e.metrics.wape, 1) : "–"}</p>
-            <div className="order-4 col-span-2 text-sm md:order-none md:col-span-1">
-              {selected ? (
-                <span className="inline-flex items-center gap-1 text-leaf">
-                  <CheckCircle2 className="size-4" aria-hidden /> Selected
-                </span>
-              ) : e.status === "passed" ? (
-                <span className="text-ink-2">Passed, not the lowest error</span>
-              ) : e.status === "skipped" || e.status === "failed" ? (
-                <span className="text-muted">{e.error ?? "Did not finish"}</span>
-              ) : (
-                <span className="inline-flex items-start gap-1 text-ink-2" title={failed.map((g) => g.detail).join("; ")}>
-                  <CircleX className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
-                  Failed: {failed.map((g) => (GATE_LABEL[g.gate] ?? g.gate).toLowerCase()).slice(0, 2).join(", ")}
-                </span>
-              )}
-            </div>
-          </li>
-        );
-      })}
-    </ul>
+    <div className="rim overflow-x-auto">
+      <table className="w-full min-w-[680px] text-base">
+        <thead>
+          <tr className="border-b border-rim text-left text-sm text-muted">
+            <th className="px-5 py-2.5 font-medium">Model</th>
+            <th className="px-3 py-2.5 text-right font-medium">R²</th>
+            <th className="px-3 py-2.5 text-right font-medium">RMSE</th>
+            <th className="px-3 py-2.5 text-right font-medium">MAE</th>
+            <th className="px-3 py-2.5 text-right font-medium">MSE</th>
+            <th className="px-5 py-2.5 font-medium">Result</th>
+          </tr>
+        </thead>
+        <tbody>
+          {shown.map((e) => {
+            const failed = e.gates.filter((g) => !g.passed);
+            const selected = e.status === "selected";
+            return (
+              <tr key={e.algorithm} className="border-b border-steel-2 last:border-0 hover:bg-white">
+                <td className="px-5 py-3">
+                  <p className={cx("truncate", selected ? "font-[650]" : "font-medium")}>{e.label}</p>
+                  <p className="text-sm text-muted">{e.family.replace("_", "-")}</p>
+                </td>
+                <td className="num px-3 py-3 text-right font-medium">{fmtR2(e.metrics.r2)}</td>
+                <td className="num px-3 py-3 text-right font-medium">{fmtNum(e.metrics.rmse, 2)}</td>
+                <td className="num px-3 py-3 text-right">{fmtNum(e.metrics.mae, 2)}</td>
+                <td className="num px-3 py-3 text-right">{fmtNum(e.metrics.mse, 2)}</td>
+                <td className="px-5 py-3 text-sm">
+                  {selected ? (
+                    <span className="inline-flex items-center gap-1 text-leaf">
+                      <CheckCircle2 className="size-4" aria-hidden /> Selected
+                    </span>
+                  ) : e.status === "passed" ? (
+                    <span className="text-ink-2">Passed, not the lowest RMSE</span>
+                  ) : e.status === "skipped" || e.status === "failed" ? (
+                    <span className="text-muted">{e.error ?? "Did not finish"}</span>
+                  ) : (
+                    <span className="inline-flex items-start gap-1 text-ink-2" title={failed.map((g) => g.detail).join("; ")}>
+                      <CircleX className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
+                      Failed: {failed.map((g) => (GATE_LABEL[g.gate] ?? g.gate).toLowerCase()).slice(0, 2).join(", ")}
+                    </span>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -153,7 +164,16 @@ export default function Models() {
   const latest = models.data?.[0];
   const detail = useModel(latest?.id);
   const champDetail = useModel(champ?.id);
-  const mon = (champDetail.data?.monitoring ?? {}) as { live_wape?: number; live_coverage80?: number; alerts?: string[]; shortage_observed?: number; shortage_target?: number };
+  const mon = (champDetail.data?.monitoring ?? {}) as {
+    live_r2?: number | null;
+    live_mse?: number | null;
+    live_mae?: number | null;
+    live_rmse?: number | null;
+    live_coverage80?: number;
+    alerts?: string[];
+    shortage_observed?: number;
+    shortage_target?: number;
+  };
   return (
     <div>
       <PageHeader
@@ -180,10 +200,13 @@ export default function Models() {
                   {champ.label} v{champ.version}
                 </Link>
               </h2>
-              <div className="mt-4 grid grid-cols-3 gap-4">
-                <Figure value={champ.wape != null ? fmtPct(champ.wape, 1) : "–"} label="Backtest error" />
-                <Figure value={mon.live_wape != null ? fmtPct(mon.live_wape, 1) : "–"} label="Live error, 4 weeks" />
-                <Figure value={champ.coverage80 != null ? fmtPct(champ.coverage80) : "–"} label="80% range covered" tone="leaf" />
+              <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
+                <Figure value={fmtR2(champ.r2)} label="Backtest R²" tone="leaf" />
+                <Figure value={fmtNum(champ.rmse, 2)} label="Backtest RMSE" />
+                <Figure value={fmtNum(champ.mae, 2)} label="Backtest MAE" />
+                <Figure value={fmtNum(champ.mse, 2)} label="Backtest MSE" />
+                <Figure value={mon.live_rmse != null ? fmtNum(mon.live_rmse, 2) : "–"} label={mon.live_r2 != null ? `Live RMSE, 4w (R² ${fmtR2(mon.live_r2)})` : "Live RMSE, 4 weeks"} />
+                <Figure value={champ.coverage80 != null ? fmtPct(champ.coverage80) : "–"} label="80% range covered" />
               </div>
             </div>
             <div className="flex flex-col gap-3 md:border-l md:border-rim md:pl-6">
@@ -218,7 +241,7 @@ export default function Models() {
               sub={(() => {
                 const folds = (detail.data.data_window.folds as unknown[] | undefined) ?? [];
                 const foldText = folds.length ? `${folds.length} walk-forward folds` : "initial run";
-                return `${fmtDateTime(detail.data.created_at)}, ${detail.data.data_window.days as number} days of history, ${foldText}, ${fmtNum(detail.data.training_seconds)} s. Error is WAPE on the folds (lower is better).`;
+                return `${fmtDateTime(detail.data.created_at)}, ${detail.data.data_window.days as number} days of history, ${foldText}, ${fmtNum(detail.data.training_seconds)} s. Scored by R², RMSE, MAE, and MSE on the folds (higher R² and lower RMSE/MAE/MSE are better).`;
               })()}
               actions={
                 <Link to={`/models/${detail.data.id}`} className="text-sm text-ink-2 underline decoration-rim-strong underline-offset-4 hover:text-ink">
@@ -238,7 +261,10 @@ export default function Models() {
                     <th className="px-5 py-2.5 font-medium">Version</th>
                     <th className="px-3 py-2.5 font-medium">Model</th>
                     <th className="px-3 py-2.5 font-medium">Stage</th>
-                    <th className="px-3 py-2.5 text-right font-medium">Error</th>
+                    <th className="px-3 py-2.5 text-right font-medium">R²</th>
+                    <th className="px-3 py-2.5 text-right font-medium">RMSE</th>
+                    <th className="px-3 py-2.5 text-right font-medium">MAE</th>
+                    <th className="px-3 py-2.5 text-right font-medium">MSE</th>
                     <th className="px-3 py-2.5 text-right font-medium">80% range covered</th>
                     <th className="px-5 py-2.5 font-medium">Trained</th>
                   </tr>
@@ -255,7 +281,10 @@ export default function Models() {
                       <td className="px-3 py-3">
                         <Badge tone={STAGE[m.stage]?.tone ?? "neutral"}>{STAGE[m.stage]?.label ?? m.stage}</Badge>
                       </td>
-                      <td className="num px-3 py-3 text-right">{m.wape != null ? fmtPct(m.wape, 1) : "–"}</td>
+                      <td className="num px-3 py-3 text-right">{fmtR2(m.r2)}</td>
+                      <td className="num px-3 py-3 text-right">{fmtNum(m.rmse, 2)}</td>
+                      <td className="num px-3 py-3 text-right">{fmtNum(m.mae, 2)}</td>
+                      <td className="num px-3 py-3 text-right">{fmtNum(m.mse, 2)}</td>
                       <td className="num px-3 py-3 text-right">{m.coverage80 != null ? fmtPct(m.coverage80) : "–"}</td>
                       <td className="px-5 py-3 text-sm text-ink-2">
                         {fmtDateTime(m.created_at)}
