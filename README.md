@@ -600,3 +600,6 @@ Keep changes focused and explain their purpose in the commit message.
 
 ## Reporting issues
 When reporting an issue, include steps to reproduce it and the expected and actual results.
+
+## Keeping documentation current
+Update the documentation when setup instructions or project behavior changes.
