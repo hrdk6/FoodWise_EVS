@@ -591,3 +591,6 @@ FoodWise/
 - Historical rescue recipients in the seeded demo dataset are fictional and explicitly marked `(demo)`.
 - Live recipient suggestions come from **OpenStreetMap**; coverage and phone numbers vary by city, and staff should always call and verify a recipient before dispatching food.
 - Configurable food-safety holding windows are conservative defaults—a college's food-safety officer and legal counsel must review all food-safety windows and donation policies (e.g., FSSAI surplus food recovery guidelines) before live human donations.
+
+## Project overview
+FoodWise_EVS is the name of this project.
