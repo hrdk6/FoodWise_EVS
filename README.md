@@ -603,3 +603,6 @@ When reporting an issue, include steps to reproduce it and the expected and actu
 
 ## Keeping documentation current
 Update the documentation when setup instructions or project behavior changes.
+
+## Before pushing
+Review your changes and run the project's relevant checks before pushing.
