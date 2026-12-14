@@ -594,3 +594,6 @@ FoodWise/
 
 ## Project overview
 FoodWise_EVS is the name of this project.
+
+## Contribution guidelines
+Keep changes focused and explain their purpose in the commit message.
