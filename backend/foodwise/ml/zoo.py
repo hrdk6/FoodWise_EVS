@@ -88,6 +88,85 @@ def design_matrix(frame: pd.DataFrame, spec: FeatureSpec, levels: dict[str, list
     return x.fillna(0.0)
 
 
+# Plain-language labels and signal groups for every feature in `design_matrix`.
+FEATURE_META: dict[str, tuple[str, str]] = {
+    # calendar & events
+    "dow": ("Day of week", "calendar"),
+    "is_weekend": ("Weekend", "calendar"),
+    "month": ("Month of year", "calendar"),
+    "is_month_end": ("Month end", "calendar"),
+    "week_of_term": ("Week of term", "calendar"),
+    "is_exam": ("Exam week", "calendar"),
+    "is_holiday": ("Campus holiday", "calendar"),
+    "is_vacation": ("Vacation break", "calendar"),
+    "is_fest": ("Campus fest", "calendar"),
+    "event_size": ("Campus event attendance", "calendar"),
+    "disruption": ("Reported disruption", "calendar"),
+    # weather
+    "temp_c": ("Temperature (°C)", "weather"),
+    "rain_prob": ("Rain probability", "weather"),
+    "is_rainy": ("Rainy day (≥60%)", "weather"),
+    # footfall
+    "expected_diners": ("Expected diners", "footfall"),
+    "footfall_lag1": ("Yesterday's footfall", "footfall"),
+    "footfall_lag7": ("Last week's footfall", "footfall"),
+    "footfall_mean7": ("7-day average footfall", "footfall"),
+    "footfall_mean28": ("28-day average footfall", "footfall"),
+    "footfall_dow_mean": ("Same-weekday footfall avg", "footfall"),
+    "log_footfall_mean7": ("7-day footfall (log)", "footfall"),
+    "ff_trend": ("Footfall trend (7d vs 28d)", "footfall"),
+    "ff_lag1_ratio": ("Yesterday vs 7d footfall", "footfall"),
+    "ff_lag7_ratio": ("Last week vs 7d footfall", "footfall"),
+    "ff_dow_ratio": ("Weekday vs 28d footfall", "footfall"),
+    # rsvp
+    "rsvp_eating_rate": ("RSVP eating rate", "rsvp"),
+    "rsvp_skip_rate": ("RSVP skip rate", "rsvp"),
+    "rsvp_known": ("RSVPs recorded", "rsvp"),
+    "rsvp_vs_ff": ("RSVPs vs 28d footfall", "rsvp"),
+    # dish history
+    "dish_last": ("Previous serving demand", "history"),
+    "dish_lag7": ("Same day last week demand", "history"),
+    "dish_mean4": ("Recent 4-serving avg", "history"),
+    "dish_ewm": ("Weighted recent demand", "history"),
+    "dish_share4": ("Dish share of footfall", "history"),
+    "dish_dow_mean": ("Same-weekday dish avg", "history"),
+    "dish_dow_n": ("Same-weekday serving count", "history"),
+    "dish_n": ("Total past servings", "history"),
+    "days_since_served": ("Days since last served", "history"),
+    "log_dish_mean4": ("Recent dish demand (log)", "history"),
+    "lag7_ratio": ("Last week vs recent avg", "history"),
+    "last_ratio": ("Last serving vs recent avg", "history"),
+    "ewm_ratio": ("Recent trend vs 4-serving avg", "history"),
+    "dow_vs_mean4": ("Weekday avg vs recent avg", "history"),
+    "lag7_vs_dow": ("Last week vs weekday avg", "history"),
+    # menu & dish attributes
+    "n_dishes_meal": ("Dishes on meal menu", "menu"),
+    "n_same_course": ("Competing same-course dishes", "menu"),
+    "is_nonveg": ("Non-veg / egg dish", "menu"),
+    "is_special": ("Infrequent / special dish", "menu"),
+    # student feedback
+    "dish_score": ("Student dish rating", "feedback"),
+    "dish_score_trend": ("Rating trend (4w vs prior)", "feedback"),
+    "portion_complaint_rate": ("Small-portion complaint rate", "feedback"),
+    "feedback_n": ("Student feedback count", "feedback"),
+}
+
+
+def feature_meta(col: str) -> tuple[str, str]:
+    """Return `(plain_language_label, signal_group)` for any design-matrix column."""
+    if col in FEATURE_META:
+        return FEATURE_META[col]
+    if "|" in col:
+        base, meal = col.split("|", 1)
+        base_label, group = FEATURE_META.get(base, (base.replace("_", " ").capitalize(), "other"))
+        return f"{base_label} ({meal.replace('_', ' ').title()})", group
+    if "=" in col:
+        cat, level = col.split("=", 1)
+        pretty = "Non-veg" if level == "non_veg" else level.replace("_", " ").title()
+        return f"{cat.title()}: {pretty}", "menu"
+    return col.replace("_", " ").capitalize(), "other"
+
+
 def target(frame: pd.DataFrame) -> np.ndarray:
     """Training target: observed demand, with sold-out servings replaced by their imputed demand."""
     col = "target" if "target" in frame else "demand"
@@ -127,6 +206,13 @@ class ZooModel:
 
     def predict(self, frame: pd.DataFrame) -> np.ndarray:
         raise NotImplementedError
+
+    def feature_importance_report(self, top: int | None = None) -> tuple[list[dict], str | None]:
+        return [], None
+
+    def feature_importance(self, top: int | None = None) -> list[dict]:
+        items, _ = self.feature_importance_report(top=top)
+        return items
 
 
 class LinearRatio(ZooModel):
@@ -173,6 +259,41 @@ class LinearRatio(ZooModel):
     def coefficients(self) -> dict[str, float]:
         return dict(zip(self.columns, (self.est.coef_ / self.scaler.scale_).round(5).tolist(), strict=True))
 
+    def feature_importance_report(self, top: int | None = None) -> tuple[list[dict], str | None]:
+        """Relative feature importance from standardized linear coefficients `|beta|`."""
+        if not hasattr(self, "est") or not hasattr(self, "columns") or not hasattr(self, "scaler"):
+            return [], None
+        coef = np.asarray(self.est.coef_, dtype=float)
+        var = np.asarray(self.scaler.var_, dtype=float)
+        active = (var > 1e-12) & np.isfinite(coef)
+        signed = np.where(active, coef, 0.0)
+        mag = np.abs(signed)
+        total = float(mag.sum())
+        if total <= 0 or not np.isfinite(total):
+            return [], "standardized_coefficient"
+        order = sorted(range(len(self.columns)), key=lambda i: (-float(mag[i]), self.columns[i]))
+        out: list[dict] = []
+        for i in order:
+            if mag[i] <= 0:
+                continue
+            share = round(float(mag[i] / total), 4)
+            if share <= 0:
+                continue
+            col = self.columns[i]
+            label, group = feature_meta(col)
+            out.append({
+                "feature": col,
+                "label": label,
+                "group": group,
+                "importance": share,
+                "raw": round(float(mag[i]), 5),
+                "direction": "positive" if signed[i] > 0 else "negative",
+                "coefficient": round(float(signed[i]), 5),
+            })
+            if top is not None and len(out) >= top:
+                break
+        return out, "standardized_coefficient"
+
 
 class LightGBM(ZooModel):
     """LightGBM on demand / recent level, weighted by level so large dishes matter more."""
@@ -205,6 +326,46 @@ class LightGBM(ZooModel):
     def predict(self, frame: pd.DataFrame) -> np.ndarray:
         x = design_matrix(frame, self.spec, self.levels)[self.columns]
         return np.maximum(0.0, self.est.predict(x.to_numpy()) * base_level(frame))
+
+    def feature_importance_report(self, top: int | None = None) -> tuple[list[dict], str | None]:
+        """Relative feature importance from LightGBM total split gain (falling back to split count)."""
+        if not hasattr(self, "est") or not hasattr(self, "columns"):
+            return [], None
+        booster = getattr(self.est, "booster_", None)
+        if booster is None:
+            return [], None
+        raw = np.asarray(booster.feature_importance(importance_type="gain"), dtype=float)
+        raw = np.where(np.isfinite(raw) & (raw > 0), raw, 0.0)
+        method = "gain"
+        if float(raw.sum()) <= 0:
+            raw = np.asarray(booster.feature_importance(importance_type="split"), dtype=float)
+            raw = np.where(np.isfinite(raw) & (raw > 0), raw, 0.0)
+            method = "split"
+        total = float(raw.sum())
+        if total <= 0 or not np.isfinite(total):
+            return [], method
+        order = sorted(range(len(self.columns)), key=lambda i: (-float(raw[i]), self.columns[i]))
+        out: list[dict] = []
+        for i in order:
+            if raw[i] <= 0:
+                continue
+            share = round(float(raw[i] / total), 4)
+            if share <= 0:
+                continue
+            col = self.columns[i]
+            label, group = feature_meta(col)
+            out.append({
+                "feature": col,
+                "label": label,
+                "group": group,
+                "importance": share,
+                "raw": round(float(raw[i]), 4),
+                "direction": None,
+                "coefficient": None,
+            })
+            if top is not None and len(out) >= top:
+                break
+        return out, method
 
 
 def make(name: str, spec: FeatureSpec | None = None) -> ZooModel:

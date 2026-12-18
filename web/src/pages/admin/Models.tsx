@@ -6,6 +6,7 @@ import { ApiError } from "@/api/client";
 import { useOpsAction, useOpsModels, useOpsVersion } from "@/api/hooks";
 import { fmtDay, fmtNum } from "@/lib/format";
 import { C, ChartFrame, LegendItem, TooltipBox, axisProps } from "@/ui/charts";
+import { FeatureImportanceChart } from "@/ui/FeatureImportanceChart";
 import { Dialog, useToast } from "@/ui/overlays";
 import { Button, ErrorState, Segmented, Skeleton, cx } from "@/ui/primitives";
 
@@ -129,6 +130,9 @@ function VersionDialog({ id, onClose }: { id: string; onClose: () => void }) {
                   {!gates.length ? <li className="px-4 py-2 text-sm text-muted">No promotion gates recorded.</li> : null}
                 </ul>
               </div>
+              {d.feature_importance?.length ? (
+                <FeatureImportanceChart items={d.feature_importance} method={d.feature_importance_method} compact />
+              ) : null}
               <div>
                 <p className="mb-2 font-[640]">Leaderboard (walk-forward backtest)</p>
                 <Table

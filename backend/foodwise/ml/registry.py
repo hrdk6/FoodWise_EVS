@@ -92,3 +92,19 @@ def challenger(db: Session, canteen_id: uuid.UUID) -> ModelVersion | None:
         .order_by(ModelVersion.created_at.desc())
         .limit(1)
     ).scalar_one_or_none()
+
+
+def version_feature_importance(mv: ModelVersion) -> tuple[list[dict], str | None]:
+    """Return stored feature importances for a model version, or extract them lazily from its artifact
+    for versions trained before feature importances were persisted in `metrics`."""
+    metrics = mv.metrics or {}
+    stored = metrics.get("feature_importance")
+    if isinstance(stored, list) and stored:
+        return stored, metrics.get("feature_importance_method")
+    if not mv.artifact_uri:
+        return [], None
+    try:
+        artifact = load_artifact(mv.artifact_uri)
+        return artifact.model.feature_importance_report()
+    except Exception:  # noqa: BLE001 - legacy or missing artifacts must never break model detail views
+        return [], None

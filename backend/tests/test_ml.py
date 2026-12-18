@@ -169,3 +169,46 @@ def test_models_recover_the_planted_rain_effect_at_the_canteen():
     assert len(lunch) > 5
     effects = [d["effect"] for row in drivers(model, lunch, model.predict(lunch)) for d in row if d["key"] == "rain"]
     assert effects and np.median(effects) < -0.03
+
+
+@pytest.mark.parametrize("model_name", zoo.MODELS)
+def test_feature_importance_for_every_zoo_model(model_name):
+    """Every model in the zoo produces normalized, sorted, plain-language feature importances."""
+    inputs, _ = golden("central_canteen", 180)
+    frame = build(inputs)
+    hist = frame[frame["demand"].notna()].reset_index(drop=True)
+    model = zoo.make(model_name).fit(hist, np.ones(len(hist)))
+
+    items, method = model.feature_importance_report()
+    assert len(items) >= 5
+    importances = [x["importance"] for x in items]
+    assert importances == sorted(importances, reverse=True)
+    assert 0.95 <= sum(importances) <= 1.02
+
+    for item in items:
+        assert item["feature"] and item["label"] and item["group"]
+        assert item["importance"] > 0 and item["raw"] > 0
+        if model_name == "lightgbm":
+            assert method in ("gain", "split")
+            assert item["direction"] is None and item["coefficient"] is None
+        else:
+            assert method == "standardized_coefficient"
+            assert item["direction"] in ("positive", "negative")
+            assert item["coefficient"] is not None
+            assert (item["coefficient"] > 0) == (item["direction"] == "positive")
+            # Zero-variance canteen-constant columns must never receive spurious weight.
+            assert item["feature"] != "expected_diners"
+
+    top5 = model.feature_importance(top=5)
+    assert len(top5) == 5 and top5 == items[:5]
+
+
+def test_feature_meta_covers_all_model_features():
+    from foodwise.ml.features import FEEDBACK_FEATURES, NUMERIC_FEATURES
+
+    for col in [*NUMERIC_FEATURES, *FEEDBACK_FEATURES]:
+        label, group = zoo.feature_meta(col)
+        assert label and group != "other", f"missing metadata for {col}"
+    assert zoo.feature_meta("rain_prob|snacks") == ("Rain probability (Snacks)", "weather")
+    assert zoo.feature_meta("diet=non_veg") == ("Diet: Non-veg", "menu")
+    assert zoo.feature_meta("meal=lunch") == ("Meal: Lunch", "menu")

@@ -2698,6 +2698,23 @@ export interface components {
             /** Columns */
             columns: string[];
         };
+        /** FeatureImportance */
+        FeatureImportance: {
+            /** Feature */
+            feature: string;
+            /** Label */
+            label: string;
+            /** Group */
+            group: string;
+            /** Importance */
+            importance: number;
+            /** Raw */
+            raw: number;
+            /** Direction */
+            direction?: string | null;
+            /** Coefficient */
+            coefficient?: number | null;
+        };
         /** FeedbackIn */
         FeedbackIn: {
             /** Token */
@@ -4477,6 +4494,13 @@ export interface components {
             feature_list: string[];
             /** Feature Hash */
             feature_hash: string;
+            /**
+             * Feature Importance
+             * @default []
+             */
+            feature_importance: components["schemas"]["FeatureImportance"][];
+            /** Feature Importance Method */
+            feature_importance_method?: string | null;
             /** Data Window */
             data_window: {
                 [key: string]: unknown;
@@ -4552,6 +4576,13 @@ export interface components {
             };
             /** Feature Count */
             feature_count: number;
+            /**
+             * Feature Importance
+             * @default []
+             */
+            feature_importance: components["schemas"]["FeatureImportance"][];
+            /** Feature Importance Method */
+            feature_importance_method?: string | null;
             /** Library Versions */
             library_versions: {
                 [key: string]: unknown;

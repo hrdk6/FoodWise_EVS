@@ -17,6 +17,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import and_, case, func, select, text
 
+from foodwise.api.models import FeatureImportance
 from foodwise.core import audit, jobs
 from foodwise.core.deps import Ctx, client_ip, need
 from foodwise.core.errors import Conflict, NotFound
@@ -41,6 +42,7 @@ from foodwise.db.models import (
 from foodwise.domain.incident_state import ACTIVE
 from foodwise.domain.readiness import readiness
 from foodwise.domain.settings import effective_settings
+from foodwise.ml import registry
 
 router = APIRouter(prefix="/ops", tags=["ops"])
 telemetry_router = APIRouter(prefix="/telemetry", tags=["ops"])
@@ -471,6 +473,8 @@ class VersionOut(BaseModel):
     shadow: dict | None
     data_window: dict
     feature_count: int
+    feature_importance: list[FeatureImportance] = []
+    feature_importance_method: str | None = None
     library_versions: dict
 
 
@@ -482,12 +486,19 @@ def version(version_id: uuid.UUID, ctx: Ctx = Depends(need("ops:read"))) -> Vers
             raise NotFound("Model version not found.")
         c = db.get(Canteen, mv.canteen_id)
         t = db.get(Tenant, mv.tenant_id)
-        metrics = {k: v for k, v in (mv.metrics or {}).items() if k != "tradeoff"}
+        fi, fi_method = registry.version_feature_importance(mv)
+        metrics = {
+            k: v for k, v in (mv.metrics or {}).items()
+            if k not in ("tradeoff", "feature_importance", "feature_importance_method")
+        }
         return VersionOut(id=mv.id, tenant=t.name, canteen=c.name, version=mv.version, algorithm=mv.algorithm,
                           stage=mv.stage, tier=mv.tier, created_at=mv.created_at, promoted_at=mv.promoted_at,
                           training_seconds=mv.training_seconds, metrics=metrics, leaderboard=mv.leaderboard or [],
                           gates=mv.gates or [], monitoring=mv.monitoring, shadow=mv.shadow, data_window=mv.data_window or {},
-                          feature_count=len(mv.feature_list or []), library_versions=mv.library_versions or {})
+                          feature_count=len(mv.feature_list or []),
+                          feature_importance=[FeatureImportance(**item) for item in fi],
+                          feature_importance_method=fi_method,
+                          library_versions=mv.library_versions or {})
 
 
 class QueuedJob(BaseModel):

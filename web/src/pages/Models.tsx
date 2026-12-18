@@ -7,6 +7,7 @@ import { ApiError } from "@/api/client";
 import { useJob, useModel, useModels, useTrain } from "@/api/hooks";
 import { useAuth, useCanteen } from "@/app/auth";
 import { fmtDateTime, fmtNum, fmtPct } from "@/lib/format";
+import { FeatureImportanceChart } from "@/ui/FeatureImportanceChart";
 import { useToast } from "@/ui/overlays";
 import { Badge, Button, EmptyState, ErrorState, Figure, Meter, PageHeader, Section, Skeleton, cx } from "@/ui/primitives";
 
@@ -251,6 +252,15 @@ export default function Models() {
             >
               <Leaderboard entries={detail.data.leaderboard as Entry[]} moreHref={`/models/${detail.data.id}`} />
             </Section>
+          ) : null}
+
+          {champDetail.data?.feature_importance?.length ? (
+            <FeatureImportanceChart
+              items={champDetail.data.feature_importance}
+              method={champDetail.data.feature_importance_method}
+              title={`Feature importance — ${champ.label} v${champ.version}`}
+              className="mb-8"
+            />
           ) : null}
 
           <Section title="All versions">

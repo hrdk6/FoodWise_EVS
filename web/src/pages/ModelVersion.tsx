@@ -18,6 +18,7 @@ import { useModel, usePromote, useRollback } from "@/api/hooks";
 import { useAuth } from "@/app/auth";
 import { fmtDateTime, fmtDay, fmtKg, fmtNum, fmtPct } from "@/lib/format";
 import { C, ChartFrame, LegendItem, TooltipBox, axisProps } from "@/ui/charts";
+import { FeatureImportanceChart } from "@/ui/FeatureImportanceChart";
 import { useToast } from "@/ui/overlays";
 import { Badge, Button, ErrorState, Figure, KeyValue, Section, Skeleton } from "@/ui/primitives";
 
@@ -227,6 +228,7 @@ export default function ModelVersion() {
       <div className="grid gap-8 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-8">
           <Backtest series={series} />
+          <FeatureImportanceChart items={v.feature_importance ?? []} method={v.feature_importance_method} />
           <TradeOff points={(metrics.tradeoff as Trade[]) ?? []} current={metrics.critical_ratio as number} />
         </div>
         <div className="min-w-0">

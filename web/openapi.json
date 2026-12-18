@@ -8476,6 +8476,61 @@
         ],
         "title": "FeatureGroup"
       },
+      "FeatureImportance": {
+        "properties": {
+          "feature": {
+            "type": "string",
+            "title": "Feature"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "group": {
+            "type": "string",
+            "title": "Group"
+          },
+          "importance": {
+            "type": "number",
+            "title": "Importance"
+          },
+          "raw": {
+            "type": "number",
+            "title": "Raw"
+          },
+          "direction": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direction"
+          },
+          "coefficient": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coefficient"
+          }
+        },
+        "type": "object",
+        "required": [
+          "feature",
+          "label",
+          "group",
+          "importance",
+          "raw"
+        ],
+        "title": "FeatureImportance"
+      },
       "FeedbackIn": {
         "properties": {
           "token": {
@@ -13656,6 +13711,25 @@
             "type": "string",
             "title": "Feature Hash"
           },
+          "feature_importance": {
+            "items": {
+              "$ref": "#/components/schemas/FeatureImportance"
+            },
+            "type": "array",
+            "title": "Feature Importance",
+            "default": []
+          },
+          "feature_importance_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feature Importance Method"
+          },
           "data_window": {
             "additionalProperties": true,
             "type": "object",
@@ -13841,6 +13915,25 @@
           "feature_count": {
             "type": "integer",
             "title": "Feature Count"
+          },
+          "feature_importance": {
+            "items": {
+              "$ref": "#/components/schemas/FeatureImportance"
+            },
+            "type": "array",
+            "title": "Feature Importance",
+            "default": []
+          },
+          "feature_importance_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feature Importance Method"
           },
           "library_versions": {
             "additionalProperties": true,

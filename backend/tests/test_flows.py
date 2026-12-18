@@ -26,6 +26,11 @@ def test_cold_start_tier0_then_train_and_plan(client):
 
     result = train_canteen(t["tenant_id"], t["canteen_id"], trigger="test")
     assert result["stage"] == "champion"
+    detail = client.get(f"/api/v1/models/{result['model_version_id']}", headers=headers)
+    assert detail.status_code == 200, detail.text
+    detail_body = detail.json()
+    assert detail_body["feature_importance"], "trained model version should expose feature importance"
+    assert detail_body["feature_importance_method"] in ("standardized_coefficient", "gain", "split")
     tomorrow = (date.today() + timedelta(days=1)).isoformat()
     plan = client.post("/api/v1/forecasts/generate", json={"canteen_id": str(t["canteen_id"]), "date": tomorrow},
                        headers=headers)

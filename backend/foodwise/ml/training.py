@@ -187,6 +187,7 @@ def train_canteen(
 
         step("Fitting the final model", 0.9)
         model = _fit_final(record_name, frame, spec)
+        feat_importance, feat_importance_method = model.feature_importance_report()
         artifact = registry.Artifact(record_name, model, spec, scored[record_name].calibrator)
         uri = registry.save_artifact(tenant_id, canteen_id, version, artifact)
 
@@ -247,7 +248,9 @@ def train_canteen(
             tier=tier,
             metrics={**sc.metrics, "fold_rmse": sc.fold_rmse, "critical_ratio": round(cr, 3),
                      "by_meal": _by_meal(frame, res.oof),
-                     "tradeoff": _tradeoff(frame, sc.q)},
+                     "tradeoff": _tradeoff(frame, sc.q),
+                     "feature_importance": feat_importance,
+                     "feature_importance_method": feat_importance_method},
             leaderboard=leaderboard,
             gates=gates.get(record_name, []),
             backtest={"series": _backtest_series(frame, res.oof, sc.q, cr, kg), "unit": "kg"},

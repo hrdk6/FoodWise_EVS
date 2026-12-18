@@ -63,6 +63,7 @@ export function ChartFrame({
   title,
   sub,
   legend,
+  controls,
   table,
   children,
   height = 260,
@@ -71,6 +72,7 @@ export function ChartFrame({
   title: ReactNode;
   sub?: ReactNode;
   legend?: ReactNode;
+  controls?: ReactNode;
   table: { columns: string[]; rows: (string | number)[][] };
   children: ReactNode;
   height?: number;
@@ -84,13 +86,16 @@ export function ChartFrame({
           <p className="font-[640] text-ink">{title}</p>
           {sub ? <p className="mt-0.5 text-sm text-muted">{sub}</p> : null}
         </div>
-        <button
-          onClick={() => setAsTable((v) => !v)}
-          className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm text-muted hover:bg-steel-2 hover:text-ink"
-          aria-pressed={asTable}
-        >
-          <Table2 className="size-3.5" aria-hidden /> {asTable ? "Show chart" : "Show table"}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {controls}
+          <button
+            onClick={() => setAsTable((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm text-muted hover:bg-steel-2 hover:text-ink"
+            aria-pressed={asTable}
+          >
+            <Table2 className="size-3.5" aria-hidden /> {asTable ? "Show chart" : "Show table"}
+          </button>
+        </div>
       </figcaption>
       {legend && !asTable ? <div className="mb-3 flex flex-wrap gap-x-5 gap-y-1.5">{legend}</div> : null}
       {asTable ? (

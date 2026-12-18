@@ -14,7 +14,7 @@ from foodwise.core import audit, jobs
 from foodwise.core.deps import Ctx, need
 from foodwise.core.errors import Conflict, NotFound
 from foodwise.db.models import Canteen, Job, ModelVersion
-from foodwise.ml import monitoring, zoo
+from foodwise.ml import monitoring, registry, zoo
 from foodwise.ml.training import promote
 from foodwise.services import webhooks
 
@@ -44,6 +44,16 @@ class VersionBrief(BaseModel):
     shadow: dict | None
 
 
+class FeatureImportance(BaseModel):
+    feature: str
+    label: str
+    group: str
+    importance: float
+    raw: float
+    direction: str | None = None
+    coefficient: float | None = None
+
+
 class VersionDetail(VersionBrief):
     metrics: dict
     leaderboard: list[dict]
@@ -51,6 +61,8 @@ class VersionDetail(VersionBrief):
     backtest: dict
     feature_list: list[str]
     feature_hash: str
+    feature_importance: list[FeatureImportance] = []
+    feature_importance_method: str | None = None
     data_window: dict
     library_versions: dict
     feedback_ablation: dict | None
@@ -86,9 +98,12 @@ def get_model(version_id: uuid.UUID, ctx: Ctx = Depends(need("models:read"))) ->
     if m is None:
         raise NotFound("Model version not found.")
     ctx.check_canteen(m.canteen_id)
+    fi, fi_method = registry.version_feature_importance(m)
+    metrics = {k: v for k, v in (m.metrics or {}).items() if k not in ("feature_importance", "feature_importance_method")}
     return VersionDetail(
-        **_brief(m), metrics=m.metrics or {}, leaderboard=m.leaderboard or [], gates=m.gates or [],
+        **_brief(m), metrics=metrics, leaderboard=m.leaderboard or [], gates=m.gates or [],
         backtest=m.backtest or {}, feature_list=m.feature_list or [], feature_hash=m.feature_hash,
+        feature_importance=[FeatureImportance(**item) for item in fi], feature_importance_method=fi_method,
         data_window=m.data_window or {}, library_versions=m.library_versions or {},
         feedback_ablation=m.feedback_ablation, monitoring=m.monitoring, training_seconds=m.training_seconds, seed=m.seed,
     )
