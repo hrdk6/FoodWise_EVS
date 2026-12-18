@@ -40,8 +40,9 @@ class Settings(BaseSettings):
     # Commons). Both are free and keyless; "none" turns them off (tests, air-gapped installs).
     places_provider: Literal["overpass", "none"] = "overpass"
     overpass_urls: list[str] = Field(default_factory=lambda: [
+        "https://overpass.openstreetmap.fr/api/interpreter",
         "https://overpass-api.de/api/interpreter",
-        "https://overpass.kumi.systems/api/interpreter",
+        "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
     ])
     images_provider: Literal["wikimedia", "none"] = "wikimedia"
     # Wikimedia and OpenStreetMap ask every client to identify itself with a contact.

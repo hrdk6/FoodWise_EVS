@@ -49,7 +49,12 @@ def overpass(query: str) -> list[dict]:
     for url in get_settings().overpass_urls:
         try:
             with telemetry.external("openstreetmap"):
-                resp = httpx.post(url, data={"data": query}, timeout=30.0, headers={"User-Agent": user_agent()})
+                resp = httpx.post(
+                    url,
+                    data={"data": query},
+                    timeout=httpx.Timeout(15.0, connect=5.0),
+                    headers={"User-Agent": user_agent()},
+                )
                 resp.raise_for_status()
                 body = resp.json()
                 # Overpass reports a query that ran out of time as a 200 with a remark and no data.
