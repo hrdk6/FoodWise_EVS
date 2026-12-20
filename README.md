@@ -22,7 +22,7 @@ FoodWise answers three operational questions every campus kitchen faces daily:
 
 Each college uses **one shared organisation sign-in** for managers and cooks, while platform engineers use an isolated **Admin Console** for fleet-wide MLOps monitoring and system telemetry. Every organisation's models are trained strictly on its own PostgreSQL RLS-isolated data.
 
----
+
 
 ## Table of Contents
 
@@ -599,7 +599,7 @@ FoodWise_EVS is the name of this project.
 Keep changes focused and explain their purpose in the commit message.
 
 ## Reporting issues
-When reporting an issue, include steps to reproduce it and the expected and actual results.
+When reporting an issue include steps to reproduce it and the expected and actual results.
 
 ## Keeping documentation current
 Update the documentation when setup instructions or project behavior changes.
