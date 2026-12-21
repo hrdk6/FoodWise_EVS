@@ -125,6 +125,21 @@ def _week_of_term(day: pd.Timestamp, starts: list[pd.Timestamp]) -> float:
     return float((day - max(past)).days // 7)
 
 
+def _rolling_ordinary_mean(s: pd.Series, window: int) -> pd.Series:
+    """Mean of the last `window` non-NaN (ordinary) observations strictly before each row.
+
+    Unlike `s.shift(1).rolling(window).mean()`, multi-day special periods (exams, fests,
+    holidays) where `_base` is NaN do not shrink the effective window down to a single
+    low-traffic Sunday or collapse it to NaN. Strictly as-of safe: row `i` reads only `< i`.
+    """
+    arr = pd.Series(s.to_numpy(dtype=float))
+    valid = arr.dropna()
+    if valid.empty:
+        return pd.Series(np.nan, index=s.index, dtype=float)
+    out = valid.rolling(window, min_periods=1).mean().reindex(arr.index).shift(1).ffill()
+    return pd.Series(out.to_numpy(dtype=float), index=s.index)
+
+
 def build(inputs: Inputs, spec: FeatureSpec | None = None) -> pd.DataFrame:
     """Return the input rows with feature columns appended, in the original row order."""
     spec = spec or FeatureSpec()
@@ -192,7 +207,7 @@ def build(inputs: Inputs, spec: FeatureSpec | None = None) -> pd.DataFrame:
     df = df.sort_values(["meal", "dish_id", "_regime", "service_date"], kind="mergesort")
     clean = df["demand"].where(df["_ordinary"] & ~df["_sold"])
     level = clean.groupby([df["meal"], df["dish_id"], df["_regime"], df["service_date"].dt.dayofweek], sort=False).transform(
-        lambda x: x.shift(1).rolling(4, min_periods=1).mean()
+        lambda x: _rolling_ordinary_mean(x, 4)
     )
     imputed = np.fmax(df["demand"] * CENSORED_UPLIFT, level * 1.05)
     df["_hist"] = np.where(df["_sold"], imputed, df["demand"])
@@ -210,10 +225,11 @@ def build(inputs: Inputs, spec: FeatureSpec | None = None) -> pd.DataFrame:
         s = g.set_index("service_date")["footfall"].astype(float)  # NaN on target dates
         base = s.where(g.set_index("service_date")["ordinary"])
         feat = pd.DataFrame(index=s.index)
-        # Time-based windows with closed="left" exclude the current date, and NaN (target or
-        # special-day) values are skipped, so these are as-of safe by construction.
-        feat["footfall_mean7"] = base.rolling("7D", closed="left").mean()
-        feat["footfall_mean28"] = base.rolling("28D", closed="left").mean()
+        # Rolling means over the last 7 / 28 ordinary days strictly before each date (as-of safe).
+        # Counting ordinary observations avoids collapsing the 7-day baseline to a single Sunday
+        # during multi-week exam blocks.
+        feat["footfall_mean7"] = _rolling_ordinary_mean(base, 7)
+        feat["footfall_mean28"] = _rolling_ordinary_mean(base, 28)
         known = s.dropna()
         prev = known.copy()
         prev.index = prev.index + pd.Timedelta(days=1)
@@ -221,13 +237,8 @@ def build(inputs: Inputs, spec: FeatureSpec | None = None) -> pd.DataFrame:
         prev7 = known.copy()
         prev7.index = prev7.index + pd.Timedelta(days=7)
         feat["footfall_lag7"] = prev7.reindex(s.index)
-        # Same meal on the same weekday over the last four weeks (weekly menus repeat by weekday).
-        feat["footfall_dow_mean"] = base.groupby(base.index.dayofweek).transform(
-            lambda x: x.shift(1).rolling(4, min_periods=1).mean()
-        )
-        # After a long gap the windows are empty: carry the last value of this regime forward.
-        # ffill only reads earlier rows, which were themselves computed from earlier data.
-        feat["footfall_mean28"] = feat["footfall_mean28"].ffill()
+        # Same meal on the same weekday over the last four ordinary weeks (weekly menus repeat by weekday).
+        feat["footfall_dow_mean"] = base.groupby(base.index.dayofweek).transform(lambda x: _rolling_ordinary_mean(x, 4))
         feat["footfall_mean7"] = feat["footfall_mean7"].fillna(feat["footfall_mean28"])
         feat["meal"] = meal
         feat["_regime"] = regime
@@ -243,12 +254,12 @@ def build(inputs: Inputs, spec: FeatureSpec | None = None) -> pd.DataFrame:
     df["_share"] = df["_base"] / df["footfall"].where(df["footfall"] > 0)
     g = df.groupby(["meal", "dish_id", "_regime"], sort=False)
     df["dish_last"] = g["_hist"].shift(1)
-    df["dish_mean4"] = g["_base"].transform(lambda s: s.shift(1).rolling(4, min_periods=1).mean())
+    df["dish_mean4"] = g["_base"].transform(lambda s: _rolling_ordinary_mean(s, 4))
     df["dish_ewm"] = g["_base"].transform(lambda s: s.shift(1).ewm(alpha=0.45, ignore_na=True).mean())
-    df["dish_share4"] = g["_share"].transform(lambda s: s.shift(1).rolling(4, min_periods=1).mean())
+    df["dish_share4"] = g["_share"].transform(lambda s: _rolling_ordinary_mean(s, 4))
     df["_dow"] = df["service_date"].dt.dayofweek
     gd = df.groupby(["meal", "dish_id", "_regime", "_dow"], sort=False)["_base"]
-    df["dish_dow_mean"] = gd.transform(lambda s: s.shift(1).rolling(4, min_periods=1).mean())
+    df["dish_dow_mean"] = gd.transform(lambda s: _rolling_ordinary_mean(s, 4))
     df["dish_dow_n"] = gd.transform(lambda s: s.shift(1).notna().cumsum()).clip(upper=4).astype(float)
     # Calendar-based features use every earlier serving regardless of regime.
     df = df.sort_values(["meal", "dish_id", "service_date"], kind="mergesort")

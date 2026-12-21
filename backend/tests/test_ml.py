@@ -212,3 +212,27 @@ def test_feature_meta_covers_all_model_features():
     assert zoo.feature_meta("rain_prob|snacks") == ("Rain probability (Snacks)", "weather")
     assert zoo.feature_meta("diet=non_veg") == ("Diet: Non-veg", "menu")
     assert zoo.feature_meta("meal=lunch") == ("Meal: Lunch", "menu")
+
+
+def test_exam_block_does_not_collapse_rolling_baselines():
+    """During a multi-week exam block (Mon-Sat marked non-ordinary, Sunday ordinary), rolling
+    baselines must keep averaging the last N ordinary days instead of collapsing to Sunday alone."""
+    inputs, _ = golden("central_canteen", 160)
+    # Plant a 12-day Mon-Sat exam block ending 5 days before TODAY.
+    start = TODAY - timedelta(days=19)
+    start -= timedelta(days=start.weekday())  # Monday
+    exam_rows = [
+        {"day": start + timedelta(days=i), "kind": "exam", "meal": None, "expected_attendance": 0.0, "disruption": None}
+        for i in range(13)
+        if (start + timedelta(days=i)).weekday() < 6
+    ]
+    cal = pd.concat([inputs.calendar, pd.DataFrame(exam_rows)], ignore_index=True)
+    fr = build(Inputs(**{**inputs.__dict__, "calendar": cal}))
+    bf = fr[fr["meal"] == "breakfast"].groupby("service_date").first()
+    before_ff = float(bf.loc[pd.Timestamp(start - timedelta(days=1)), "footfall_mean7"])
+    week2_thu = pd.Timestamp(start + timedelta(days=10))
+    during_ff = float(bf.loc[week2_thu, "footfall_mean7"])
+    during_dish = float(bf.loc[week2_thu, "dish_mean4"])
+    before_dish = float(bf.loc[pd.Timestamp(start - timedelta(days=1)), "dish_mean4"])
+    assert during_ff >= before_ff * 0.75, f"footfall_mean7 collapsed from {before_ff:.1f} to {during_ff:.1f}"
+    assert during_dish >= before_dish * 0.65, f"dish_mean4 collapsed from {before_dish:.1f} to {during_dish:.1f}"

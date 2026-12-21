@@ -80,7 +80,13 @@ export default function Impact() {
           <section className="rim mb-8 grid gap-8 px-5 py-6 sm:px-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]" aria-label="Waste reduction">
             <div>
               <p className="text-base text-muted">Food left unserved, as a share of food cooked</p>
-              <p className="qty mt-2 text-5xl text-leaf">{d!.reduction.point != null ? `${fmtPct(d!.reduction.point)} less` : "Not enough data yet"}</p>
+              <p className={cx("qty mt-2 text-5xl", d!.reduction.point != null && d!.reduction.point < 0 ? "text-chilli" : "text-leaf")}>
+                {d!.reduction.point != null
+                  ? d!.reduction.point < 0
+                    ? `${fmtPct(Math.abs(d!.reduction.point))} more`
+                    : `${fmtPct(d!.reduction.point)} less`
+                  : "Not enough data yet"}
+              </p>
               {d!.reduction.lo != null ? (
                 <p className="mt-2 text-lg text-ink-2">
                   Likely between {fmtPct(d!.reduction.lo)} and {fmtPct(d!.reduction.hi)} (90% interval).
