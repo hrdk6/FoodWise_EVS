@@ -43,11 +43,11 @@
   \foreach \r/\lbl/\st/\en/\col in {
     1/{\textbf{1.1} Problem Statement \& Stakeholders (M1)}/0.00/0.60/fwPurple,
     2/{\textbf{1.2} SRS: FR, NFR \& Scope (M2)}/0.30/1.10/fwPurple,
-    3/{\textbf{1.3} Process Model \& Sprint Charter (M1)}/0.60/1.15/fwPurple,
+    3/{\textbf{1.3} Process Model \& Sprint Charter (M4)}/0.60/1.15/fwPurple,
     4/{\textbf{2.1} Postgres 17 Schema \& FORCE RLS (M1)}/1.00/1.90/fwNavy,
     5/{\textbf{2.2} Auth: Argon2id, JWT \& Audit Log (M1)}/1.30/2.30/fwNavy,
     6/{\textbf{2.3} React 19 Shell, OpenAPI \& PR \#1 (M2)}/1.15/2.85/fwNavy,
-    7/{\textbf{3.1} CSV \& Excel Importer, Data Quality (M1)}/2.85/3.70/fwSage,
+    7/{\textbf{3.1} CSV/Excel Importer, Quality \& Impact (M4)}/2.85/3.70/fwSage,
     8/{\textbf{3.2} Features, Censoring \& Model Zoo (M1)}/3.10/4.35/fwSage,
     9/{\textbf{3.3} Conformal, Newsvendor \& Reasons (M1)}/3.85/4.95/fwSage,
     10/{\textbf{4.1} Offline Kitchen PWA \& Live Stock (M2)}/5.00/6.10/fwAmber,
@@ -55,8 +55,8 @@
     12/{\textbf{4.3} Safety Gate, OSM \& Atomic Claim (M1)}/5.45/6.95/fwAmber,
     13/{\textbf{5.1} 129 Pytest Suites, TSC \& Docker (M3)}/7.00/7.90/fwCrimson,
     14/{\textbf{5.2} DFD L0--L2, UML \& Architecture (M2)}/7.40/8.40/fwCrimson,
-    15/{\textbf{6.1} Ethics Register \& LaTeX Report (Prathweesh/All)}/8.00/8.80/fwCrimson,
-    16/{\textbf{6.2} PPTX/Beamer Slides \& Rehearsal (Prathweesh/All)}/8.45/8.90/fwCrimson%
+    15/{\textbf{6.1} Ethics Register \& LaTeX Report (M4/All)}/8.00/8.80/fwCrimson,
+    16/{\textbf{6.2} PPTX/Beamer Slides \& Rehearsal (M4/All)}/8.45/8.90/fwCrimson%
   } {
     \node[anchor=west, font=\sffamily\tiny] at (0.10, {-(\r-0.5)*\rh}) {\lbl};
     \fill[\col, rounded corners=2pt] ({\xoff + \st*\ww}, {-(\r-0.18)*\rh}) rectangle ({\xoff + \en*\ww}, {-(\r-0.82)*\rh});
@@ -81,7 +81,7 @@
 
   % Legend strip
   \node[anchor=west, font=\sffamily\tiny] at (0, {-16*\rh - 0.35}) {
-    \textbf{Owners:} M1 = Hardik Gaonkar, M2 = Deepak Kumar, M3 = Aman K, Prathweesh Dixit = Plan/Docs/Slides.\quad
+    \textbf{Owners:} M1 = Hardik Gaonkar, M2 = Deepak Kumar, M3 = Aman Km, M4 = Prathweesh Dixit.\quad
     \textbf{Status:} 14/16 Done; 6.1 Review; 6.2 In Progress.
   };
 \end{tikzpicture}%

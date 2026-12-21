@@ -17,7 +17,7 @@
   - 2.2 Authentication & security (Argon2id, HS256 JWT, refresh rotation, append-only audit trigger) (12 hrs)
   - 2.3 React 19 + Vite 7 + TypeScript shell, OpenAPI client generation, Tailwind PostCSS fix (PR #1) (14 hrs)
 - **3.0 Demand Forecasting & ML Engine (42 hrs)**
-  - 3.1 Historical CSV/Excel importer, fuzzy matching & data-quality checks (10 hrs)
+  - 3.1 Historical CSV/Excel importer, fuzzy matching, data-quality checks & impact PDF/CSV exports (10 hrs)
   - 3.2 Leak-free feature builder, right-censored demand imputation & model zoo tuning (18 hrs)
   - 3.3 Grouped conformal calibration (11 quantiles), newsvendor optimizer & counterfactual drivers (14 hrs)
 - **4.0 Operations, Student Loop & Surplus Rescue (44 hrs)**

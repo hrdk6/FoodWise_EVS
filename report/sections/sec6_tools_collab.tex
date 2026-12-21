@@ -21,37 +21,40 @@ FoodWise_hrdk/
 `-- infra/                    # backend.Dockerfile, web.Dockerfile, nginx.conf, postgres/init.sql
 \end{lstlisting}
 
-\textbf{Branching \& Code Review Practice:} Feature isolation and peer integration were enforced via dedicated branches (\texttt{main}, \texttt{feature/foodwise-hrdk}, \texttt{trim-model-zoo}, and \texttt{feature/cca-deliverables}) and pull-request merging (\textbf{PR \#1:} \textit{``fix(web): isolate Tailwind PostCSS config''}, merged into \texttt{main} via commit \texttt{685cf54}, followed by \textbf{PR \#18} integrating the complete Software Engineering CCA documentation and design artifacts). Sensitive secrets, database dumps, and local virtual environments are excluded via \texttt{.gitignore} and replaced by \texttt{.env.example}.
+\textbf{Branching \& Code Review Practice:} Feature isolation and peer integration were enforced via dedicated branches (\texttt{main}, \texttt{feature/foodwise-hrdk}, \texttt{trim-model-zoo}, \texttt{feature/cca-deliverables}, and \texttt{your-branch-name} for documentation governance) and pull-request merging (\textbf{PR \#1:} \textit{``fix(web): isolate Tailwind PostCSS config''}, merged into \texttt{main} via commit \texttt{685cf54}, followed by \textbf{PR \#18} integrating the complete Software Engineering CCA documentation and design artifacts via \texttt{997dfb6}). Sensitive secrets, database dumps, and local virtual environments are excluded via \texttt{.gitignore} and replaced by \texttt{.env.example}.
 
 \subsection{Meaningful Commit History Evidence}
-Table~\ref{tab:git_commits} presents the real, verifiable commit history extracted directly from \texttt{git log} on the repository \nolinkurl{hrdk6/FoodWise_hrdk}, demonstrating continuous iterative progress across requirements, core prototype, frontend fixes, Dockerization, ML model-zoo optimization, and pull-request integration.
+Table~\ref{tab:git_commits} presents the real, verifiable commit history extracted directly from \texttt{git log} across all four team members, demonstrating continuous iterative progress across requirements, core prototype, frontend fixes, Dockerization, ML optimization, safety/demo transparency disclosures, and contributor governance documentation.
 
 \begin{table}[H]
 \centering
-\caption{Verified Git Commit History on \texttt{hrdk6/FoodWise\_hrdk}}
+\caption{Verified Git Commit History Across All Four Team Members}
 \label{tab:git_commits}
-\renewcommand{\arraystretch}{1.15}
-\scriptsize
-\begin{tabularx}{\textwidth}{C{1.35cm} C{1.75cm} L{2.3cm} L{1.2cm} Y}
+\renewcommand{\arraystretch}{1.04}
+\fontsize{6.4pt}{7.5pt}\selectfont
+\begin{tabularx}{\textwidth}{C{1.95cm} C{1.45cm} L{2.1cm} L{1.0cm} Y}
 \toprule
 \rowcolor{fwDark}
 \textcolor{white}{\textbf{SHA}} & \textcolor{white}{\textbf{Date}} & \textcolor{white}{\textbf{Author}} & \textcolor{white}{\textbf{Issue}} & \textcolor{white}{\textbf{Commit Message / Engineering Significance}} \\
 \midrule
 \texttt{a102890} & 2026-10-12 & Hardik & \#2 & \textit{initial commit} --- 1,055-line original system design document and roadmap. \\
 \rowcolor{fwSlateBg}
-\texttt{ae095b7} & 2026-10-13 & Hardik & \#4, \#5 & \textit{prototype ready} --- FastAPI core, PG17 RLS migrations, ML pipeline, React shell. \\
-\texttt{9c50a44} & 2026-10-13 & Hardik & \#7 & \textit{dataset access enabled} --- Dataset exploration and historical ingestion routes. \\
-\rowcolor{fwSlateBg}
+\texttt{ae095b7}, \texttt{9c50a44} & 2026-10-13 & Hardik & \#4--\#7 & \textit{prototype ready \& dataset access} --- FastAPI core, PG17 RLS migrations, ML pipeline, React shell. \\
 \texttt{ee69f8f} & 2026-10-13 & Deepak Kumar & \#6 & \textit{fix(web): isolate Tailwind PostCSS config} --- Branch \texttt{feature/foodwise-hrdk}. \\
-\texttt{d78d942} & 2026-10-13 & Hardik & \#14 & \textit{docker file changes} --- Multi-container backend/web Dockerfiles and Compose. \\
 \rowcolor{fwSlateBg}
-\texttt{aca04e3} & 2026-10-14 & Hardik & \#7 & \textit{dataset changed} --- Empirical dataset experiment (reverted in \texttt{4a45d49} after validation). \\
-\texttt{f64ef28} & 2026-10-14 & Hardik & \#8 & \textit{Trim the model zoo and shorten the forecast-models leaderboard} --- Latency budget tuning. \\
-\rowcolor{fwSlateBg}
-\texttt{66784e6} & 2026-10-14 & Hardik & \#8 & \textit{Add ridge regression back to the weekly model comparison} --- Empirical backtest refinement. \\
-\texttt{d1491f7} & 2026-10-14 & Hardik & \#8 & \textit{Always show ridge regression on the forecast-models summary} --- UI/ML consistency. \\
+\texttt{d78d942} & 2026-10-13 & Hardik & \#14 & \textit{docker file changes} --- Multi-container backend/web Dockerfiles and Compose stack. \\
+\texttt{f64ef28}--\texttt{d1491f7} & 2026-10-14 & Hardik & \#8 & \textit{Trim model zoo / restore Ridge regression} --- Empirical latency \& backtest tuning (3 commits). \\
 \rowcolor{fwSlateBg}
 \texttt{685cf54} & 2026-10-16 & Deepak Kumar & \#6 & \textit{Merge pull request \#1 from hrdk6/feature/foodwise-hrdk} --- Peer-reviewed PR merge. \\
+\texttt{997dfb6} & 2026-12-07 & Hardik & \#15 & \textit{Merge pull request \#18} --- Integrated CCA docs, 7 \texttt{.drawio} models, report \& slides. \\
+\rowcolor{fwSlateBg}
+\texttt{8f64e55} & 2026-12-07 & Aman K & \#14 & \textit{clarify demo data and food safety notes} --- Added \texttt{README.md} ethical disclosure separating synthetic \texttt{(demo)} rescues from live OSM places and mandating food-safety review. \\
+\texttt{f923541}, \texttt{cc40ba0} & 2026-12-10 & Hardik & \#8, \#14 & \textit{Bug fixes, 4-model zoo, $R^2$/MSE/MAE/RMSE} --- Added 456-line regression suite (\texttt{test\_bug\_regressions.py}) and standardized ML accuracy metrics across API/UI. \\
+\rowcolor{fwSlateBg}
+\texttt{13291a0}--\texttt{bc1df0f} & 2026-12-14 & Prathweesh & \#15 & \textit{Contributor, issue-reporting \& pre-push QA docs (5 commits)} --- Codified repository scope (\texttt{FoodWise\_EVS}), commit hygiene, defect reporting, doc-sync rules, and pre-push checks on \texttt{your-branch-name}. \\
+\texttt{bd89eeb}, \texttt{c4c6105} & 2026-12-18 & Hardik & \#8, \#12 & \textit{ML feature importance chart \& Overpass failover} --- Added feature-importance API/UI visualization (+364 lines UI/tests) and prioritized \texttt{overpass.openstreetmap.fr} mirror failover. \\
+\rowcolor{fwSlateBg}
+\texttt{53a6cff}, \texttt{a64d4de} & 2026-12-20 & Prathweesh & \#15 & \textit{docs: describe project (2 commits)} --- Refined \texttt{README.md} project description structure, Table of Contents formatting, and technical documentation clarity on \texttt{your-branch-name}. \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -89,12 +92,12 @@ Table~\ref{tab:contributions} records each member's verified deliverables across
 \rowcolor{fwNavy}
 \textcolor{white}{\textbf{Team Member}} & \textcolor{white}{\textbf{Assigned Role}} & \textcolor{white}{\textbf{Key Technical \& CCA Deliverables}} & \textcolor{white}{\textbf{Verifiable Evidence}} \\
 \midrule
-\textbf{\MemberOneName} & Backend/RLS \& ML & Initial design document, PostgreSQL 17 \texttt{FORCE RLS} migrations, Argon2id/JWT auth, ML model zoo, conformal calibration, surplus rescue state machine \& atomic claims, Dockerfiles. & Commits \texttt{a102890}, \texttt{ae095b7}, \texttt{9c50a44}, \texttt{d78d942}, \texttt{f64ef28}, \texttt{66784e6}, \texttt{d1491f7}; Issues \#2--\#9, \#12 \\
+\textbf{\MemberOneName} & Backend/RLS \& ML & Initial design document, PostgreSQL 17 \texttt{FORCE RLS} migrations, Argon2id/JWT auth, ML model zoo, $R^2$/RMSE \& feature-importance charts, conformal calibration, surplus rescue \& Overpass failover, Dockerfiles, regression suite. & Commits \texttt{a102890}, \texttt{ae095b7}, \texttt{d78d942}, \texttt{f64ef28}, \texttt{997dfb6}, \texttt{f923541}, \texttt{cc40ba0}, \texttt{bd89eeb}, \texttt{c4c6105}; Issues \#2--\#9, \#12 \\
 \rowcolor{fwSlateBg}
 \textbf{\MemberTwoName} & Frontend PWA \& System Design & React 19 + Vite 7 + Tailwind PostCSS isolation (\texttt{PR \#1}), offline IndexedDB Kitchen PWA, DFD Levels 0/1/2 balancing, editable \texttt{.drawio} models, architecture analysis. & Commit \texttt{ee69f8f}, Merge \texttt{PR \#1} (\texttt{685cf54}); Issues \#6, \#10, \#13; \texttt{diagrams/*.drawio} \\
-\textbf{\MemberThreeName} & Student QR Loop, QA \& Ethics & Public QR feedback/RSVP flow, Hinglish NLP \& PII scrubbing, $k$-anonymity verification, 129-case \texttt{pytest} QA audit, OWASP security \& ethical risk register. & Issues \#11, \#14; \texttt{backend/tests/}; Report Ch.~7 Ethics Audit \\
+\textbf{\MemberThreeName} & Student QR Loop, QA \& Ethics & Public QR feedback/RSVP flow, Hinglish NLP \& PII scrubbing, $k$-anonymity verification, 129-case \texttt{pytest} QA audit, OWASP security \& ethical risk register, \texttt{README.md} demo-data \& food-safety disclosure. & Commit \texttt{8f64e55} (\texttt{amankm2707-oss}); Issues \#11, \#14; \texttt{backend/tests/}; Report Ch.~7 Ethics Audit \\
 \rowcolor{fwSlateBg}
-\textbf{\MemberFourName} & Planning, Docs \& Presentation & WBS \& 9-week Gantt scheduling, Kanban board management (\texttt{kanban\_board.csv}), Data Dictionary compilation, LaTeX report formatting, PowerPoint/Beamer slides \& demo script. & Issue \#15; \texttt{planning/}; Report Ch.~4 \& Ch.~6; \texttt{presentation/} \\
+\textbf{\MemberFourName} & Data Ingestion, Impact \& Docs & Historical CSV/Excel importer \& fuzzy data-quality validator (\texttt{api/imports.py}, \texttt{domain/dataquality.py}, \texttt{web/src/pages/Data.tsx}), bootstrap impact PDF/CSV exports (\texttt{api/impact.py}), Wikimedia dish-media credits (\texttt{services/media.py}), WBS/Gantt \& Kanban planning, Data Dictionary, LaTeX report \& repo governance docs. & 7 Commits \texttt{13291a0}--\texttt{a64d4de} (\texttt{your-branch-name}); Issues \#3, \#7, \#15; \texttt{api/imports.py}, \texttt{api/impact.py}; \texttt{planning/} \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -103,7 +106,7 @@ Table~\ref{tab:contributions} records each member's verified deliverables across
 In compliance with Section~7 of the CCA guidelines, all four team members participate equally during the live 10--12 minute oral presentation and browser walkthrough (detailed talking points and viva Q\&A are maintained in \texttt{presentation/oral\_demo\_script.md}):
 \begin{itemize}[leftmargin=1.4em, itemsep=2pt]
   \item \textbf{\MemberOneName:} Introduces the campus waste problem (UN SDG~9 \& 12.3), justifies Agile/Scrum using the real Git evolution from \texttt{a102890}, and explains the 5-layer architecture and PostgreSQL~17 \texttt{FORCE RLS} stack.
-  \item \textbf{\MemberFourName:} Walks through the 198-hour WBS and 9-week Gantt schedule, then opens the live public GitHub Projects board (\href{\ProjectBoardHref}{\texttt{projects/1}}) and repository (\texttt{README.md}, 5 CCA folders, PR~\#1 \& PR~\#18).
+  \item \textbf{\MemberFourName:} Explains the historical CSV/Excel dry-run importer (\texttt{api/imports.py}, \texttt{domain/dataquality.py}) and bootstrap impact PDF/CSV reporting (\texttt{api/impact.py}), walks through the 198-hour WBS and 9-week Gantt schedule, and demonstrates the live public GitHub Projects board (\href{\ProjectBoardHref}{\texttt{projects/1}}) and repository governance docs.
   \item \textbf{\MemberTwoName:} Demonstrates DFD Level~0 $\rightarrow$ Level~1 $\rightarrow$ Level~2 balancing live inside \texttt{diagrams.net} (\texttt{/diagrams/*.drawio}), reviews the Data Dictionary, and explains Docker deployment and scalability bottlenecks.
   \item \textbf{\MemberThreeName:} Walks through the Surplus Rescue UML Sequence diagram (including HTTP \texttt{409 Conflict} row locking) and \texttt{SurplusIncident} state machine (\texttt{people -> divert}), then presents the 10-area ethical audit and 129-case \texttt{pytest} QA summary.
 \end{itemize}

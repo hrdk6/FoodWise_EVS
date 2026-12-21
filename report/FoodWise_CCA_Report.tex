@@ -7,30 +7,32 @@
 % ==============================================================================
 % 1. QUICK-EDIT COVER PAGE & TEAM METADATA (FILL FINAL NAMES / URLS HERE)
 % ==============================================================================
-\newcommand{\InstitutionName}{[Enter Your College / University Name]}
-\newcommand{\DepartmentName}{Department of Computer Engineering / Information Technology}
-\newcommand{\CourseCode}{SE-CCA}
-\newcommand{\CourseTitle}{Software Engineering}
+\newcommand{\InstitutionName}{BMS Institute of Technology \& Management}
+\newcommand{\DepartmentName}{Department of Artificial Intelligence and Machine Learning}
+\newcommand{\CourseCode}{BCS501}
+\newcommand{\CourseTitle}{Software Engineering and Project Management}
 \newcommand{\ProjectTimeline}{Oct 5 -- Dec 6, 2026 (9 Weeks)}
-\newcommand{\FacultyName}{Prof. Pavan M}
+\newcommand{\FacultyName}{Prof. Pavan Mulgund}
+\newcommand{\FacultyDesignation}{Assistant Professor, Dept. of AI\&ML}
+\newcommand{\AcademicInfo}{V Semester \ {\mdseries\textbar}\ \ Academic Year: 2026 -- 2027}
 \newcommand{\SubmissionDate}{December 6, 2026}
 
-% --- Team Members (Edit names, roll numbers, and roles at the end) ---
-\newcommand{\MemberOneName}{Hardik Gaonkar}
-\newcommand{\MemberOneID}{[Roll No. / PRN 1]}
+% --- Team Members (Edit names, USNs, and roles at the end) ---
+\newcommand{\MemberOneName}{Hardik Santosh Gaonkar}
+\newcommand{\MemberOneID}{1BY24AI050}
 \newcommand{\MemberOneRole}{Backend/RLS \& ML Architecture}
 
 \newcommand{\MemberTwoName}{Deepak Kumar}
-\newcommand{\MemberTwoID}{[Roll No. / PRN 2]}
+\newcommand{\MemberTwoID}{1TD24AI058}
 \newcommand{\MemberTwoRole}{Frontend Engineering (React PWA) \& System Design}
 
-\newcommand{\MemberThreeName}{Aman K}
-\newcommand{\MemberThreeID}{[Roll No. / PRN 3]}
+\newcommand{\MemberThreeName}{Aman Km}
+\newcommand{\MemberThreeID}{1BY24AI013}
 \newcommand{\MemberThreeRole}{Student QR Loop, QA Testing \& Ethical Review}
 
-\newcommand{\MemberFourName}{Prathweesh Dixit}
-\newcommand{\MemberFourID}{[Roll No. / PRN 4]}
-\newcommand{\MemberFourRole}{Planning, Documentation \& Presentation}
+\newcommand{\MemberFourName}{Prathweesh Vidyadhar Dixit}
+\newcommand{\MemberFourID}{1BY24AI113}
+\newcommand{\MemberFourRole}{Data Ingestion, Impact Analytics \& Documentation}
 
 % --- Live Repository & Project Management Board URLs ---
 \newcommand{\GitHubRepoURL}{https://github.com/hrdk6/FoodWise\_hrdk}
@@ -74,8 +76,8 @@
   plainpages=false,
   pdfpagelabels=true,
   bookmarksopen=true,
-  pdftitle={FoodWise — Software Engineering CCA Project Report},
-  pdfauthor={FoodWise Team}
+  pdftitle={FoodWise — Software Engineering and Project Management CCA Report (BCS501)},
+  pdfauthor={FoodWise Team — BMSIT\&M Dept. of AI\&ML}
 ]{hyperref}
 
 % ==============================================================================
@@ -96,6 +98,18 @@
 \definecolor{fwSlateBg}{HTML}{F8FAFC}    % Neutral Light Slate
 \definecolor{fwCharcoal}{HTML}{1F2937}   % Body Text Charcoal
 \definecolor{fwBorder}{HTML}{CBD5E1}     % Subtle Rule Gray
+
+% Official VTU / BMSIT&M Cover Page Palette
+\definecolor{vtuNavy}{HTML}{1B365D}      % Institutional Deep Navy
+\definecolor{bmsRed}{HTML}{EE0000}       % BMS Red Accent
+\definecolor{bmsNavy}{HTML}{17365D}      % BMSIT&M Title Navy
+\definecolor{vtuMaroon}{HTML}{8B1E3F}    % CCA / Department Maroon
+\definecolor{vtuDarkGray}{HTML}{333333}  % Primary Cover Text
+\definecolor{vtuMuted}{HTML}{666666}     % Secondary Cover Label
+\definecolor{vtuBoxBg}{HTML}{F8FAFC}     % Light Slate Callout Fill
+\definecolor{vtuRowAlt}{HTML}{F4F6F9}    % Student Table Alternating Row
+\definecolor{vtuGridGray}{HTML}{CCCCCC}  % Student Table Cell Border
+\definecolor{vtuNameDark}{HTML}{1F2937}  % Student Name Bold Charcoal
 
 \color{fwCharcoal}
 \setstretch{1.09}
@@ -177,86 +191,163 @@
 
 \begin{titlepage}
 \thispagestyle{empty}
-\begin{tikzpicture}[remember picture, overlay]
-  % Top institutional color banner
-  \fill[fwDark] (current page.north west) rectangle ([yshift=-2.85cm]current page.north east);
-  \fill[fwAmber] ([yshift=-2.85cm]current page.north west) rectangle ([yshift=-3.00cm]current page.north east);
-  % Bottom subtle bar
-  \fill[fwDark] (current page.south west) rectangle ([yshift=0.65cm]current page.south east);
-\end{tikzpicture}
+\begingroup
+\fontfamily{utm}\selectfont
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
 
-\vspace*{-1.55cm}
+\vspace*{-0.15cm}
+
+% --- 1. University Header ---
 \begin{center}
-  {\sffamily\large\bfseries\color{white}\InstitutionName}\\[4pt]
-  {\sffamily\small\color{fwMint}\DepartmentName}
+  {\fontsize{16pt}{19.5pt}\selectfont\bfseries\color{vtuNavy} VISVESVARAYA TECHNOLOGICAL UNIVERSITY}\\[5pt]
+  {\fontsize{15.8pt}{19pt}\selectfont\bfseries\color{vtuDarkGray} Jnana Sangama, Belagavi -- 590018, Karnataka, India}
 \end{center}
 
-\vspace{1.35cm}
+\vspace{0.35cm}
+
+% --- 2. College Banner with Left BMSIT&M Emblem & Right 25-Years Badge ---
+\noindent\makebox[\textwidth][c]{%
+  \begin{minipage}{18.55cm}
+    \centering
+    \begin{minipage}[c]{2.85cm}
+      \centering
+      \includegraphics[width=2.75cm,height=2.96cm,keepaspectratio]{figures/bmsit_logo.jpg}
+    \end{minipage}\hfill
+    \begin{minipage}[c]{12.75cm}
+      \centering
+      {\fontsize{18pt}{22.5pt}\selectfont\bfseries
+        \textcolor{bmsRed}{BMS}\ \textcolor{bmsNavy}{INSTITUTE OF TECHNOLOGY \&}\\[2pt]
+        \textcolor{bmsNavy}{MANAGEMENT}}\\[5pt]
+      {\fontsize{9.5pt}{12.5pt}\selectfont\color{vtuDarkGray}
+        (An Autonomous Institution Affiliated to VTU, Belagavi)\\
+        Doddaballapur Main Road, Avalahalli, Yelahanka, Bengaluru -- 560064}
+    \end{minipage}\hfill
+    \begin{minipage}[c]{2.55cm}
+      \centering
+      \includegraphics[width=2.37cm,height=2.49cm,keepaspectratio]{figures/bmsit_25years.jpg}
+    \end{minipage}
+  \end{minipage}%
+}
+
+\vspace{0.48cm}
+
+% --- 3. Department & CCA Report Heading ---
 \begin{center}
-  {\sffamily\small\bfseries\color{fwAmber} CONTINUOUS COMPREHENSIVE ASSESSMENT (CCA) --- TEAM PROJECT REPORT}\\[12pt]
-  {\sffamily\Huge\bfseries\color{fwDark} FOODWISE}\\[8pt]
-  {\sffamily\Large\bfseries\color{fwNavy} Demand Forecasting, Student Feedback, and Surplus Food Rescue Platform for College Canteens \& Hostel Messes}\\[10pt]
-  {\sffamily\small\color{gray}\textit{Process Model $\bullet$ Project Plan $\bullet$ Software Design $\bullet$ Repository Workflow $\bullet$ Ethical Considerations}}
+  {\fontsize{15.8pt}{20pt}\selectfont\bfseries\color{vtuNavy}
+    DEPARTMENT OF ARTIFICIAL INTELLIGENCE AND\\
+    MACHINE LEARNING}\\[7pt]
+  {\fontsize{15.8pt}{19.5pt}\selectfont\bfseries\color{vtuDarkGray} A REPORT ON}\\[5pt]
+  {\fontsize{15.8pt}{19.5pt}\selectfont\bfseries\color{vtuMaroon} CONTINUOUS COMPREHENSIVE ASSESSMENT (CCA)}
 \end{center}
 
-\vspace{0.7cm}
+\vspace{0.42cm}
 
-% Assessment Metadata Grid (Matches CCA Header Specification)
+% --- 4. Assessment Title Box ---
+\noindent\makebox[\textwidth][c]{%
+  \begin{tcolorbox}[
+    width=17.45cm,
+    colback=vtuBoxBg,
+    colframe=vtuNavy,
+    boxrule=1.45pt,
+    arc=0pt,
+    outer arc=0pt,
+    left=10pt, right=10pt, top=7pt, bottom=7pt,
+    boxsep=0pt
+  ]
+    \begin{center}
+      {\fontsize{10pt}{13pt}\selectfont\bfseries\color{vtuMuted} TITLE OF THE ASSESSMENT}\\[5pt]
+      {\fontsize{11.9pt}{15.8pt}\selectfont\bfseries\color{vtuNavy}
+        ``FoodWise: Intelligent Demand Forecasting, Student Feedback Analytics \& Surplus Food\\
+        Rescue for College Canteens and Hostel Messes''}\\[8pt]
+      {\fontsize{10.4pt}{13.5pt}\selectfont\bfseries
+        \textcolor{vtuDarkGray}{Course Name:\ }%
+        \textcolor{vtuMaroon}{\CourseTitle}%
+        \textcolor{vtuDarkGray}{\ \ {\mdseries\textbar}\ \ \ Course Code:\ }%
+        \textcolor{vtuMaroon}{\CourseCode}}
+    \end{center}
+  \end{tcolorbox}%
+}
+
+\vspace{0.72cm}
+
+% --- 5. Degree Fulfilment Statement ---
 \begin{center}
-\renewcommand{\arraystretch}{1.3}
-\begin{tabular}{|>{\columncolor{fwMintLight}\sffamily\bfseries\footnotesize}p{3.4cm}|>{\sffamily\footnotesize}p{4.6cm}|>{\columncolor{fwMintLight}\sffamily\bfseries\footnotesize}p{3.2cm}|>{\sffamily\footnotesize}p{4.3cm}|}
-\hline
-Course & \CourseTitle{} (\CourseCode) & Assessment & CCA -- Team Activity \\
-\hline
-Team Size & 4 Members & CO Mapping & CO1, CO3, CO5 \\
-\hline
-SDG Mapping & SDG 9 (Industry, Innovation \& Infrastructure) \& SDG 12.3 & Project Timeline & \ProjectTimeline \\
-\hline
-Course Instructor & \FacultyName & Submission Date & \SubmissionDate \\
-\hline
-\end{tabular}
+  {\fontsize{15.8pt}{21.5pt}\selectfont\itshape\color{vtuDarkGray}
+    Submitted in partial fulfilment of the requirements for the award of the\\
+    degree of}\\[4pt]
+  {\fontsize{15.8pt}{20pt}\selectfont\bfseries\color{vtuNavy} BACHELOR OF ENGINEERING (B.E.)}\\[4pt]
+  {\fontsize{15.8pt}{19pt}\selectfont\itshape\color{vtuDarkGray} in}\\[5pt]
+  {\fontsize{15.8pt}{20pt}\selectfont\bfseries\color{vtuMaroon} ARTIFICIAL INTELLIGENCE AND MACHINE LEARNING}\\[6pt]
+  {\fontsize{15.8pt}{20pt}\selectfont\bfseries\color{vtuDarkGray} \AcademicInfo}
 \end{center}
 
-\vspace{0.75cm}
+\vspace{0.55cm}
 
-% Team Members & Roles Table
+% --- 6. Submitted By Student Table ---
 \begin{center}
-{\sffamily\normalsize\bfseries\color{fwDark} Submitted By (Team Members \& Assigned Roles)}\\[6pt]
-\renewcommand{\arraystretch}{1.35}
-\begin{tabular}{|C{0.9cm}|L{4.2cm}|L{3.1cm}|L{7.2cm}|}
-\hline
-\rowcolor{fwDark}
-\textcolor{white}{\sffamily\bfseries\footnotesize \#} &
-\textcolor{white}{\sffamily\bfseries\footnotesize Student Name} &
-\textcolor{white}{\sffamily\bfseries\footnotesize Roll No. / PRN} &
-\textcolor{white}{\sffamily\bfseries\footnotesize Primary Project Role} \\
-\hline
-1 & \sffamily\footnotesize\textbf{\MemberOneName} & \sffamily\footnotesize\MemberOneID & \sffamily\footnotesize\MemberOneRole \\
-\hline
-2 & \sffamily\footnotesize\textbf{\MemberTwoName} & \sffamily\footnotesize\MemberTwoID & \sffamily\footnotesize\MemberTwoRole \\
-\hline
-3 & \sffamily\footnotesize\textbf{\MemberThreeName} & \sffamily\footnotesize\MemberThreeID & \sffamily\footnotesize\MemberThreeRole \\
-\hline
-4 & \sffamily\footnotesize\textbf{\MemberFourName} & \sffamily\footnotesize\MemberFourID & \sffamily\footnotesize\MemberFourRole \\
-\hline
-\end{tabular}
+  {\fontsize{15.8pt}{19.5pt}\selectfont\bfseries\color{vtuNavy} SUBMITTED BY}\\[9pt]
+  \setlength{\arrayrulewidth}{0.7pt}%
+  \renewcommand{\arraystretch}{1.0}%
+  \arrayrulecolor{vtuGridGray}%
+  \begin{tabular}{|>{\centering\arraybackslash}m{1.85cm}|>{\raggedright\arraybackslash}m{8.45cm}|>{\centering\arraybackslash}m{5.50cm}|}
+    \arrayrulecolor{vtuNavy}\hline
+    \rowcolor{vtuNavy}
+    \rule[-6pt]{0pt}{20pt}\textcolor{white}{\fontsize{10.4pt}{12pt}\selectfont\bfseries Sl. No.} &
+    \multicolumn{1}{c|}{\cellcolor{vtuNavy}\textcolor{white}{\fontsize{10.4pt}{12pt}\selectfont\bfseries Student Name}} &
+    \textcolor{white}{\fontsize{10.4pt}{12pt}\selectfont\bfseries USN} \\
+    \arrayrulecolor{vtuGridGray}\hline
+    \rule[-6.5pt]{0pt}{20.5pt}{\fontsize{10.4pt}{12pt}\selectfont\color{vtuDarkGray} 1.} &
+    \hspace{0.15cm}{\fontsize{10.4pt}{12pt}\selectfont\bfseries\color{vtuNameDark}\MemberOneName} &
+    {\fontsize{11.9pt}{13pt}\selectfont\color{black}\MemberOneID} \\
+    \hline
+    \rowcolor{vtuRowAlt}
+    \rule[-6.5pt]{0pt}{20.5pt}{\fontsize{10.4pt}{12pt}\selectfont\color{vtuDarkGray} 2.} &
+    \hspace{0.15cm}{\fontsize{10.4pt}{12pt}\selectfont\bfseries\color{vtuNameDark}\MemberTwoName} &
+    {\fontsize{11.9pt}{13pt}\selectfont\color{black}\MemberTwoID} \\
+    \hline
+    \rule[-6.5pt]{0pt}{20.5pt}{\fontsize{10.4pt}{12pt}\selectfont\color{vtuDarkGray} 3.} &
+    \hspace{0.15cm}{\fontsize{10.4pt}{12pt}\selectfont\bfseries\color{vtuNameDark}\MemberThreeName} &
+    {\fontsize{11.9pt}{13pt}\selectfont\color{black}\MemberThreeID} \\
+    \hline
+    \rowcolor{vtuRowAlt}
+    \rule[-6.5pt]{0pt}{20.5pt}{\fontsize{10.4pt}{12pt}\selectfont\color{vtuDarkGray} 4.} &
+    \hspace{0.15cm}{\fontsize{10.4pt}{12pt}\selectfont\bfseries\color{vtuNameDark}\MemberFourName} &
+    {\fontsize{11.9pt}{13pt}\selectfont\color{black}\MemberFourID} \\
+    \hline
+  \end{tabular}
 \end{center}
-
-\vspace{0.65cm}
-
-% Live Artifacts & Repository Links Box
-\begin{tcolorbox}[fwbox, title={Verified Project Links \& Submission Artifacts}]
-\sffamily\footnotesize
-\textbf{GitHub Repository (Public):} \href{\GitHubRepoHref}{\texttt{\GitHubRepoURL}}\\
-\textbf{GitHub Issues \& Sprint Milestones:} \href{\GitHubIssuesHref}{\texttt{https://github.com/hrdk6/FoodWise\_hrdk/issues}}\\
-\textbf{GitHub Projects Kanban Board (Public):} \href{\ProjectBoardHref}{\texttt{\ProjectBoardURL}}\\
-\textbf{Repository CCA Folders:} \texttt{/requirements}, \texttt{/planning}, \texttt{/diagrams} (editable \texttt{.drawio}), \texttt{/report}, \texttt{/presentation}
-\end{tcolorbox}
 
 \vfill
-\begin{center}
-  {\sffamily\footnotesize\color{gray} Prepared in partial fulfillment of the Continuous Comprehensive Assessment (CCA) for \CourseTitle.}
-\end{center}
+
+% --- 7. Course Coordinator & Signature Block ---
+\noindent\makebox[\textwidth][c]{%
+  \setlength{\arrayrulewidth}{0.75pt}%
+  \renewcommand{\arraystretch}{1.0}%
+  \arrayrulecolor{vtuNavy}%
+  \begin{tabular}{|>{\columncolor{vtuBoxBg}}m{8.32cm}|>{\columncolor{vtuBoxBg}}m{8.32cm}|}
+    \hline
+    \begin{minipage}[c]{8.25cm}
+      \vspace{4pt}
+      \raggedright
+      {\fontsize{9.4pt}{11.5pt}\selectfont\bfseries\color{vtuMaroon} COURSE COORDINATOR}\\[1.5pt]
+      {\fontsize{9.4pt}{11.5pt}\selectfont\bfseries\color{vtuDarkGray} Name: \FacultyName}\\[1.5pt]
+      {\fontsize{9.4pt}{11.5pt}\selectfont\color{vtuMuted} Designation \& Dept.: \FacultyDesignation}
+      \vspace{4pt}
+    \end{minipage}
+    &
+    \begin{minipage}[c]{8.25cm}
+      \vspace{16pt}
+      \centering
+      {\color{vtuDarkGray}\rule{5.2cm}{0.65pt}}\\[2pt]
+      {\fontsize{9.4pt}{11.5pt}\selectfont\bfseries\color{vtuNavy} Signature of Course Coordinator}
+      \vspace{4pt}
+    \end{minipage} \\
+    \hline
+  \end{tabular}%
+}
+\arrayrulecolor{black}
+\endgroup
 \end{titlepage}
 
 % ==============================================================================
